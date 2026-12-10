@@ -18,6 +18,14 @@ export function isWritten(month: number): boolean {
   return !!getMonth(month).days?.length;
 }
 
+/**
+ * A date in a written month that has no reading of its own, such as 29 February.
+ * It is a day to catch up or rest, and it never costs a streak.
+ */
+export function isRestDay(key: DayKey): boolean {
+  return isWritten(parts(key).month) && !dayPlanFor(key);
+}
+
 /** The first written month from today, used for the preview before a month's content exists. */
 export function previewMonth(): number {
   return MONTHS.find((m) => m.days?.length)?.month ?? 1;
@@ -30,7 +38,7 @@ export function previewYear(today: DayKey, month: number): number {
   return month >= m ? year : year + 1;
 }
 
-export type DayState = 'done' | 'today' | 'open' | 'missed' | 'upcoming' | 'unwritten';
+export type DayState = 'done' | 'today' | 'open' | 'missed' | 'upcoming' | 'rest' | 'unwritten';
 
 /**
  * A plan day opens on its date and stays open until the end of the following month.
@@ -38,7 +46,7 @@ export type DayState = 'done' | 'today' | 'open' | 'missed' | 'upcoming' | 'unwr
  */
 export function dayState(key: DayKey, today: DayKey, done: boolean, preview: boolean): DayState {
   if (done) return 'done';
-  if (!dayPlanFor(key)) return 'unwritten';
+  if (!dayPlanFor(key)) return isRestDay(key) ? 'rest' : 'unwritten';
   if (preview) return key === today ? 'today' : 'open';
   if (key > today) return 'upcoming';
   if (key === today) return 'today';
@@ -56,9 +64,15 @@ export function canOpenDay(state: DayState): boolean {
   return state === 'today' || state === 'open' || state === 'done';
 }
 
+/** Every calendar date in a month. */
 export function monthDays(year: number, month: number): DayKey[] {
   const n = daysInMonth(year, month);
   return Array.from({ length: n }, (_, i) => makeKey(year, month, i + 1));
+}
+
+/** The dates in a month that have a written session (so not 29 February). */
+export function planDays(year: number, month: number): DayKey[] {
+  return monthDays(year, month).filter((k) => dayPlanFor(k));
 }
 
 /** The month review opens three days before the month ends and closes when the next month ends. */

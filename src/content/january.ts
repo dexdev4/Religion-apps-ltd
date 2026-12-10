@@ -1,48 +1,10 @@
 // January: Genesis and Exodus.
-// Verse text is never copied here: cloze, "where" and passage questions read the
-// Bible text at run time, so quotations always match the translation.
-// In multiple choice, the first option written is the right one; options are shuffled on screen.
+import { chapters, cloze, dayBuilder, mc, order, where } from './helpers';
+import type { DayPlan, MemoryVerse } from './types';
 
-import type { DayPlan, MemoryVerse, Question, QuestionKind } from './types';
-
-type Draft =
-  | { type: 'mc'; kind: QuestionKind; prompt: string; options: string[]; explain: string; ref?: string }
-  | { type: 'order'; kind: QuestionKind; prompt: string; items: string[]; explain: string; ref?: string }
-  | { type: 'cloze'; kind: QuestionKind; ref: string; blank: string; distractors: string[]; explain: string }
-  | { type: 'where'; kind: QuestionKind; ref: string; distractors: string[]; explain: string };
-
-const mc = (kind: QuestionKind, prompt: string, options: string[], explain: string, ref?: string): Draft => ({
-  type: 'mc', kind, prompt, options, explain, ref,
-});
-const order = (prompt: string, items: string[], explain: string, ref?: string): Draft => ({
-  type: 'order', kind: 'story', prompt, items, explain, ref,
-});
-const cloze = (ref: string, blank: string, distractors: string[], explain: string): Draft => ({
-  type: 'cloze', kind: 'scripture', ref, blank, distractors, explain,
-});
-const where = (ref: string, distractors: string[], explain: string): Draft => ({
-  type: 'where', kind: 'scripture', ref, distractors, explain,
-});
-
-function day(
-  n: number,
-  title: string,
-  readings: DayPlan['readings'],
-  summary: string[],
-  keyPassage: string,
-  keyNote: string,
-  drafts: Draft[],
-): DayPlan {
-  const questions: Question[] = drafts.map((d, i) => {
-    const id = `jan-${String(n).padStart(2, '0')}-${i + 1}`;
-    if (d.type === 'mc') return { ...d, id, answer: 0 };
-    return { ...d, id } as Question;
-  });
-  return { day: n, title, readings, summary, keyPassage, keyNote, questions };
-}
-
-const gen = (from: number, to: number) => ({ book: 'GEN', from, to });
-const exo = (from: number, to: number) => ({ book: 'EXO', from, to });
+const day = dayBuilder('jan');
+const gen = chapters('GEN');
+const exo = chapters('EXO');
 
 export const JANUARY_VERSES: MemoryVerse[] = [
   {
@@ -266,7 +228,7 @@ export const JANUARY_DAYS: DayPlan[] = [
     [
       'Abraham again calls Sarah his sister, this time to King Abimelech of Gerar, and again God protects her. Then, as promised, Sarah gives birth to Isaac, whose name means "he laughs", when Abraham is a hundred years old. "God has made me laugh," says Sarah.',
       'Tension with Hagar and Ishmael returns, and Abraham sends them away. In the desert God hears the boy crying, shows Hagar a well, and promises to make Ishmael a great nation too.',
-      'Then comes Abraham\'s hardest test. God tells him to offer Isaac, "your only son, whom you love", on a mountain in the land of Moriah. Abraham obeys. On the way Isaac asks where the lamb is, and Abraham answers, "God will provide." At the last moment the angel of the LORD stops him, and Abraham offers a ram caught in a thicket instead. He names the place "The LORD Will Provide".',
+      'Then comes Abraham\'s hardest test. God tells him to offer Isaac, "your son, your only son, Isaac, whom you love", on a mountain in the land of Moriah. Abraham obeys. On the way Isaac asks where the lamb is, and Abraham answers, "God will provide." At the last moment the angel of the LORD stops him, and Abraham offers a ram caught in a thicket instead. He names the place "The LORD Will Provide".',
     ],
     'GEN 22:1-14',
     'A father, a beloved only son, wood carried up a hill, and God himself providing the sacrifice: Christians have always read this story in the light of the cross.',
@@ -571,7 +533,7 @@ export const JANUARY_DAYS: DayPlan[] = [
     'Leaving the promised land was a frightening step for Jacob. God\'s promise to go with him made it possible.',
     [
       mc('story', 'What did God promise Jacob at Beersheba?',
-        ['"I will go down with you into Egypt, and I will surely bring you up again"', '"You will see your grandchildren rule Egypt"', '"The famine will end within a year"', '"You will never have to leave Canaan"'],
+        ['"I will go down with you into Egypt. I will also surely bring you up again."', '"You will see your grandchildren rule Egypt"', '"The famine will end within a year"', '"You will never have to leave Canaan"'],
         'Leaving the land God had promised was frightening. God\'s promise of his presence made it possible (46:3–4).', 'GEN 46:1-4'),
       mc('story', 'How many of Jacob\'s family came into Egypt, by Genesis\' count?', ['Seventy', 'Twelve', 'Forty', 'Three hundred'],
         'Seventy suggests completeness. By the start of Exodus, this family will have grown into a great people (Exodus 1:5–7).', 'GEN 46:26-27'),
@@ -668,7 +630,7 @@ export const JANUARY_DAYS: DayPlan[] = [
         ['Honest complaint can be a form of prayer, and God answers it', 'Moses had lost his faith completely', 'God punishes those who question him', 'Moses wanted to go back to Midian'],
         'Moses brings his frustration straight to God (5:22–23), and God responds with promises, not rebuke (6:1–8). The Psalms are full of the same honest prayer.', 'EXO 5:22-6:1'),
       cloze('EXO 6:7', 'people', ['nation', 'servants', 'kingdom'],
-        '"I will be your God, and you will be my people." This promise runs right through Scripture to its last pages (Revelation 21:3).'),
+        'God takes Israel "for a people" and will be their God. This promise runs right through Scripture to its last pages (Revelation 21:3).'),
       mc('story', 'What happened when Aaron threw down his staff before Pharaoh?',
         ['It became a serpent and swallowed the magicians\' staffs', 'It burst into flame', 'It turned the Nile red', 'It blossomed with almonds'],
         'The magicians could copy the sign with their secret arts, but Aaron\'s staff swallowed theirs (7:11–12), an early hint of who holds real power.', 'EXO 7:8-13'),
@@ -898,7 +860,7 @@ export const JANUARY_DAYS: DayPlan[] = [
     'Within weeks of promising obedience, Israel breaks the first commandments. Moses stands in the gap, pleading for them on the basis of God\'s own promises.',
     [
       mc('story', 'Who was filled with the Spirit of God to make the tabernacle?', ['Bezalel', 'Aaron', 'Joshua', 'Jethro'],
-        'An artist and craftsman is the first person Scripture describes as "filled with the Spirit of God" (31:3). God\'s Spirit gives skill for making beautiful things too.', 'EXO 31:1-5'),
+        'An artist and craftsman is the first person Scripture describes as filled "with the Spirit of God" (31:3). God\'s Spirit gives skill for making beautiful things too.', 'EXO 31:1-5'),
       mc('story', 'What did Aaron make from the people\'s gold earrings?', ['A molded calf', 'A golden serpent', 'A statue of Pharaoh', 'A golden altar'],
         'They even called a feast "to the LORD" (32:5). They had not dropped God\'s name, but they tried to worship him their own way, in a form they could see and control.', 'EXO 32:1-6'),
       mc('story', 'What did Moses do when he saw the calf and the dancing?',

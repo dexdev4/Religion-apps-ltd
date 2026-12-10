@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { artifactForMonth } from '../content/artifacts';
+import { artifactForMonth, withThe } from '../content/artifacts';
 import { getMonth } from '../content/months';
 import { ArrowRight, GemIcon, LockIcon, XIcon } from '../components/Icons';
 import { QuestionCard } from '../components/QuestionCard';
@@ -134,7 +134,7 @@ export default function Review() {
             </div>
           ) : (
             <div className="card flat">
-              <p style={{ margin: 0 }}>You need 60% to earn the {artifact.name}. The questions you missed will come back in your daily sessions, so try again in a day or two.</p>
+              <p style={{ margin: 0 }}>You need 60% to earn {withThe(artifact)}. The questions you missed will come back in your daily sessions, so try again in a day or two.</p>
             </div>
           )}
           <button

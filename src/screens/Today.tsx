@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { artifactForMonth } from '../content/artifacts';
+import { artifactForMonth, withThe } from '../content/artifacts';
 import { getMonth } from '../content/months';
 import { ArrowRight, ChevronRight, ClockIcon, FlameIcon, GearIcon, CheckIcon, BookmarkIcon } from '../components/Icons';
 import { Ring } from '../components/ui';
@@ -7,7 +7,7 @@ import { diffDays, formatLong, formatShort, monthName, parts, type DayKey } from
 import { featuredDay, focusFor } from '../lib/focus';
 import { isDue } from '../lib/memory';
 import {
-  LAUNCH, allMemoryVerses, dayPlanFor, dayState, formatReadings, monthDays, readingsFor, reviewOpen,
+  LAUNCH, allMemoryVerses, dayPlanFor, dayState, formatReadings, isRestDay, planDays, readingsFor, reviewOpen,
 } from '../lib/plan';
 import { dueCards } from '../lib/srs';
 import { useStore, useToday } from '../lib/store';
@@ -25,7 +25,7 @@ export default function Today() {
   const updateSettings = useStore((s) => s.updateSettings);
 
   const focus = focusFor(today, settings.preview);
-  const streak = currentStreak(new Set(Object.keys(activity)), today);
+  const streak = currentStreak(new Set(Object.keys(activity)), today, isRestDay);
   const dueQuestions = dueCards(cards, today, 99).length;
   const dueVerses = Object.values(memory).filter((m) => isDue(m, today)).length;
 
@@ -82,7 +82,8 @@ export default function Today() {
   }
 
   const plan = getMonth(focus.month);
-  const keys = monthDays(focus.year, focus.month);
+  // Only dates with a written session count: 29 February is a rest day.
+  const keys = planDays(focus.year, focus.month);
   const doneCount = keys.filter((k) => days[k]).length;
   const featured = featuredDay(focus, today, days);
   const featuredPlan = featured ? dayPlanFor(featured) : undefined;
@@ -147,6 +148,26 @@ export default function Today() {
             </div>
           )}
         </div>
+      ) : !focus.early && isRestDay(today) ? (
+        <div className="card hero stack" style={{ marginBottom: 14 }}>
+          <span className="eyebrow" style={{ margin: 0 }}>Today · {formatShort(today)}</span>
+          <h2 className="title-lg">A day of rest</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            {formatShort(today)} has no reading of its own, and it won't cost your streak.{' '}
+            {catchUp.length > 0
+              ? `You have ${catchUp.length} ${catchUp.length === 1 ? 'day' : 'days'} to catch up on.`
+              : 'Spend a few minutes with your memory verses.'}
+          </p>
+          {catchUp.length > 0 ? (
+            <button className="btn block primary mt-8" onClick={() => navigate(`/session/${catchUp[0]}`)}>
+              Catch up on day {parts(catchUp[0]).day} <ArrowRight size={18} />
+            </button>
+          ) : (
+            <Link to="/memorize" className="btn block mt-8">
+              Go over your memory verses
+            </Link>
+          )}
+        </div>
       ) : (
         <div className="card stack center" style={{ marginBottom: 14 }}>
           <div className="big-check">
@@ -161,7 +182,7 @@ export default function Today() {
         <Link to={`/review/${monthKey}`} className="card card-link row" style={{ gap: 14, marginBottom: 14 }}>
           <div className="grow">
             <div className="eyebrow" style={{ marginBottom: 2 }}>Month review</div>
-            <div className="title-md">{reviewResult ? `Best so far: ${reviewResult.best}%` : `Earn the ${artifact.name}`}</div>
+            <div className="title-md">{reviewResult ? `Best so far: ${reviewResult.best}%` : `Earn ${withThe(artifact)}`}</div>
             <div className="small muted">15 questions from the whole month</div>
           </div>
           <ChevronRight className="muted" />

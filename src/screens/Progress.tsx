@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, FlameIcon } from '../components/Icons';
 import { Bar, TierBadge } from '../components/ui';
 import { fromKey, monthName, parts } from '../lib/dates';
 import { focusFor } from '../lib/focus';
-import { dayState, isWritten, monthDays } from '../lib/plan';
+import { dayState, isRestDay, isWritten, monthDays, planDays } from '../lib/plan';
 import { useStore, useToday } from '../lib/store';
 import { bestStreak, currentStreak, GRACE_DAYS_PER_MONTH } from '../lib/streak';
 
@@ -23,8 +23,8 @@ export default function Progress() {
   const [view, setView] = useState(() => focus ?? { year: parts(today).year, month: parts(today).month });
 
   const active = new Set(Object.keys(activity));
-  const streak = currentStreak(active, today);
-  const best = bestStreak(active, today);
+  const streak = currentStreak(active, today, isRestDay);
+  const best = bestStreak(active, today, isRestDay);
   const results = Object.values(days);
   const answered = results.reduce((n, r) => n + r.total, 0);
   const correct = results.reduce((n, r) => n + r.correct, 0);
@@ -98,7 +98,7 @@ export default function Progress() {
         <div className="card flat tight list">
           {MONTHS.map((m) => {
             const year = focus?.year ?? parts(today).year;
-            const mk = monthDays(year, m.month);
+            const mk = planDays(year, m.month);
             const done = mk.filter((k) => days[k]).length;
             const review = reviews[`${year}-${String(m.month).padStart(2, '0')}`];
             return (

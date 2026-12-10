@@ -169,6 +169,45 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 
+// 6. February: a session, the lampstand, and the leap day.
+{
+  const state = {
+    ...base,
+    reviews: {
+      '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+      '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+    },
+    settings: settings({ dateOverride: '2027-02-14' }),
+  };
+  const page = await newPage({ state });
+  await go(page, '/');
+  await shot(page, '25-today-february', true);
+  await go(page, '/session/2027-02-14');
+  await shot(page, '26-session-february', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '27-collection-two-earned', true);
+  await go(page, '/collection/2');
+  await page.waitForTimeout(2500);
+  await shot(page, '28-collection-lampstand');
+  await page.context().close();
+}
+{
+  // 29 February 2028, with a few earlier February days still to do.
+  const days = {};
+  for (let d = 1; d <= 28; d++) {
+    if (d === 9 || d === 23) continue;
+    days[`2028-02-${String(d).padStart(2, '0')}`] = { completedOn: `2028-02-${String(d).padStart(2, '0')}`, correct: 5, total: 6 };
+  }
+  const activity = Object.fromEntries(Object.keys(days).map((k) => [k, true]));
+  const page = await newPage({ state: { ...base, days, activity, settings: settings({ dateOverride: '2028-02-29' }) } });
+  await go(page, '/');
+  await shot(page, '29-today-leap-day', true);
+  await go(page, '/progress');
+  await shot(page, '30-progress-leap-day', true);
+  await page.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 

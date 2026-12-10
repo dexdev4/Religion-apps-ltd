@@ -10,7 +10,8 @@ import { addDays, formatLong, formatShort, monthName, parts } from '../lib/dates
 import { useSpeech, useVerseText } from '../lib/hooks';
 import { isDue } from '../lib/memory';
 import {
-  allQuestions, canOpenDay, dayPlanFor, dayState, formatReading, memoryVerseById, memoryVerseForDay, readingsFor,
+  allQuestions, canOpenDay, dayPlanFor, dayState, formatReading, isRestDay, memoryVerseById, memoryVerseForDay,
+  readingsFor,
 } from '../lib/plan';
 import { dueCards } from '../lib/srs';
 import { useStore, useToday } from '../lib/store';
@@ -41,7 +42,7 @@ export default function Session() {
   const settings = useStore((s) => s.settings);
   const days = useStore((s) => s.days);
   const plan = dayPlanFor(date);
-  const state = plan ? dayState(date, today, !!days[date], settings.preview) : 'unwritten';
+  const state = plan ? dayState(date, today, !!days[date], settings.preview) : isRestDay(date) ? 'rest' : 'unwritten';
 
   if (!plan || !canOpenDay(state)) {
     return (
@@ -53,13 +54,17 @@ export default function Session() {
         </div>
         <div className="empty stack">
           <LockIcon size={36} style={{ margin: '0 auto' }} />
-          <h1 className="title-lg">{state === 'upcoming' ? 'Not open yet' : state === 'missed' ? 'This day has closed' : 'Not available'}</h1>
+          <h1 className="title-lg">
+            {state === 'upcoming' ? 'Not open yet' : state === 'missed' ? 'This day has closed' : state === 'rest' ? 'A day of rest' : 'Not available'}
+          </h1>
           <p>
             {state === 'upcoming'
               ? `This session opens on ${formatLong(date)}.`
               : state === 'missed'
                 ? 'Days stay open until the end of the following month. It will come round again next year.'
-                : "There's no session for this date yet."}
+                : state === 'rest'
+                  ? 'This date has no reading of its own. Use it to catch up on a day you missed.'
+                  : "There's no session for this date yet."}
           </p>
           <Link to="/" className="btn primary">Back to Today</Link>
         </div>
@@ -212,7 +217,7 @@ function SessionFlow({ date }: { date: string }) {
           date={date}
           day={plan.day}
           score={score}
-          streak={currentStreak(new Set(Object.keys(activity)), today)}
+          streak={currentStreak(new Set(Object.keys(activity)), today, isRestDay)}
         />
       )}
     </div>
@@ -272,7 +277,8 @@ function VerseStep({ task, onDone, onSkip }: { task: VerseTask; onDone: (passed:
 function DoneStep({ date, day, score, streak }: { date: string; day: number; score: { correct: number; total: number }; streak: number }) {
   const navigate = useNavigate();
   const { year, month } = parts(date);
-  const next = addDays(date, 1);
+  // The next session, stepping over a rest day such as 29 February.
+  const next = isRestDay(addDays(date, 1)) ? addDays(date, 2) : addDays(date, 1);
   const nextPlan = dayPlanFor(next);
   const canon = useStore((s) => s.settings.canon);
   const first = readingsFor(dayPlanFor(date)!, canon)[0];

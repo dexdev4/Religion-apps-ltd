@@ -140,3 +140,47 @@ export function woodGrain(): THREE.CanvasTexture {
   tex.anisotropy = 8;
   return tex;
 }
+
+/** Soft dimples for "beaten work" metal. Use as a bump map; it tiles. */
+export function hammered(): THREE.CanvasTexture {
+  const S = 256;
+  const [c, ctx] = canvas(S, S);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, S, S);
+  const rand = seeded('hammered');
+  for (let i = 0; i < 420; i++) {
+    const x = rand() * S;
+    const y = rand() * S;
+    const r = 5 + rand() * 11;
+    // Draw each dimple at every wrapped position so the texture tiles without seams.
+    for (const dx of [-S, 0, S]) {
+      for (const dy of [-S, 0, S]) {
+        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        g.addColorStop(0, 'rgba(40, 40, 40, 0.35)');
+        g.addColorStop(0.7, 'rgba(110, 110, 110, 0.12)');
+        g.addColorStop(1, 'rgba(128, 128, 128, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** A warm radial glow for sprites around flames. */
+export function glow(): THREE.CanvasTexture {
+  const S = 128;
+  const [c, ctx] = canvas(S, S);
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, 'rgba(255, 226, 170, 1)');
+  g.addColorStop(0.18, 'rgba(255, 190, 110, 0.55)');
+  g.addColorStop(0.5, 'rgba(255, 150, 60, 0.14)');
+  g.addColorStop(1, 'rgba(255, 140, 50, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

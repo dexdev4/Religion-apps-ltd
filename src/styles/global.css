@@ -462,6 +462,7 @@ button.chip.outline { border: 1px solid var(--line); }
 .cal .d.open { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .cal .d.missed { opacity: 0.45; }
 .cal .d.upcoming, .cal .d.unwritten { opacity: 0.5; }
+.cal .d.rest { opacity: 0.5; border-style: dashed; border-color: var(--line); }
 
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
 .book-grid a {

@@ -15,9 +15,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'lampstand',
     month: 2,
     name: 'The Golden Lampstand',
-    description: 'A lampstand of pure gold with seven lamps that burned in the tabernacle before the Lord.',
-    refs: ['EXO 25:31-40', 'NUM 8:1-4'],
-    modeled: false,
+    description:
+      'Hammered from a single talent of pure gold, with three branches on each side of a central shaft and cups "like almond blossoms". Its seven lamps stood in the Holy Place across from the table of bread, kept burning with pure olive oil "from evening to morning". In Revelation, John sees Christ walking among seven golden lampstands.',
+    refs: ['EXO 25:31-40', 'LEV 24:1-4', 'NUM 8:1-4', 'REV 1:12-13'],
+    modeled: true,
   },
   {
     id: 'shofar',
@@ -103,4 +104,9 @@ export const ARTIFACTS: Artifact[] = [
 
 export function artifactForMonth(month: number): Artifact {
   return ARTIFACTS[month - 1];
+}
+
+/** The name for use mid-sentence: "the Tablets of the Law", "the Golden Lampstand". */
+export function withThe(a: Artifact): string {
+  return a.name.startsWith('The ') ? `the ${a.name.slice(4)}` : `the ${a.name}`;
 }

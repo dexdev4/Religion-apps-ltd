@@ -1,5 +1,6 @@
 import type { MonthPlan, Reading } from './types';
 import { JANUARY_DAYS, JANUARY_VERSES } from './january';
+import { FEBRUARY_DAYS, FEBRUARY_VERSES } from './february';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -24,6 +25,8 @@ export const MONTHS: MonthPlan[] = [
     title: 'Leviticus & Numbers',
     theme: 'A holy people in the wilderness',
     readings: [r('LEV', 1, 27), r('NUM', 1, 36)],
+    days: FEBRUARY_DAYS,
+    memoryVerses: FEBRUARY_VERSES,
     artifactId: 'lampstand',
   },
   {

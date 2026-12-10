@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { expandRef, formatRef, parseRef, refExists } from '../src/lib/bible';
 import { addDays, diffDays } from '../src/lib/dates';
 import { allowedMistakes, hiddenIndices, memoryLevel, recordRecall, startMemory, tokenize } from '../src/lib/memory';
-import { dayState, readingsFor, reviewOpen, tierFor } from '../src/lib/plan';
+import { dayState, isRestDay, planDays, readingsFor, reviewOpen, tierFor } from '../src/lib/plan';
 import { dueCards, reviewCard } from '../src/lib/srs';
 import { bestStreak, currentStreak } from '../src/lib/streak';
 import { getMonth } from '../src/content/months';
@@ -90,6 +90,13 @@ describe('streaks', () => {
   it('tracks the best streak', () => {
     expect(bestStreak(set('2027-01-01', '2027-01-02', '2027-01-03', '2027-01-10'), '2027-01-10')).toBe(3);
   });
+  it('passes over rest days without using a grace day', () => {
+    // February 2028 has a 29th with no reading. Two other February days are missed.
+    const active = set('2028-02-20', '2028-02-21', '2028-02-22', '2028-02-24', '2028-02-26', '2028-02-27', '2028-02-28', '2028-03-01');
+    expect(currentStreak(active, '2028-03-01', isRestDay)).toBe(8);
+    expect(currentStreak(active, '2028-03-01')).toBe(5); // counted as a miss, the 29th uses up a grace day
+    expect(bestStreak(active, '2028-03-01', isRestDay)).toBe(8);
+  });
 });
 
 describe('plan', () => {
@@ -99,7 +106,15 @@ describe('plan', () => {
     expect(dayState('2027-01-05', '2027-02-20', false, false)).toBe('open');
     expect(dayState('2027-01-05', '2027-03-01', false, false)).toBe('missed');
     expect(dayState('2027-01-05', '2026-12-10', false, true)).toBe('open');
-    expect(dayState('2027-02-05', '2027-02-05', false, false)).toBe('unwritten');
+    expect(dayState('2027-03-05', '2027-03-05', false, false)).toBe('unwritten');
+  });
+  it('treats 29 February as a rest day and counts only written days', () => {
+    expect(dayState('2028-02-29', '2028-02-29', false, false)).toBe('rest');
+    expect(isRestDay('2028-02-29')).toBe(true);
+    expect(isRestDay('2028-02-28')).toBe(false);
+    expect(isRestDay('2027-03-05')).toBe(false); // not written yet, so not a rest day
+    expect(planDays(2028, 2)).toHaveLength(28);
+    expect(planDays(2027, 1)).toHaveLength(31);
   });
   it('opens the month review at the end of the month', () => {
     expect(reviewOpen(2027, 1, '2027-01-28', false)).toBe(false);
