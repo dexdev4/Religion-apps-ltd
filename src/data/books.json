@@ -1,0 +1,674 @@
+{
+ "books": [
+  {
+   "id": "GEN",
+   "name": "Genesis",
+   "abbr": "Gen",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "EXO",
+   "name": "Exodus",
+   "abbr": "Exod",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "LEV",
+   "name": "Leviticus",
+   "abbr": "Lev",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "NUM",
+   "name": "Numbers",
+   "abbr": "Num",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "DEU",
+   "name": "Deuteronomy",
+   "abbr": "Deut",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "JOS",
+   "name": "Joshua",
+   "abbr": "Josh",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "JDG",
+   "name": "Judges",
+   "abbr": "Judg",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "RUT",
+   "name": "Ruth",
+   "abbr": "Ruth",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "1SA",
+   "name": "1 Samuel",
+   "abbr": "1 Sam",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "2SA",
+   "name": "2 Samuel",
+   "abbr": "2 Sam",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "1KI",
+   "name": "1 Kings",
+   "abbr": "1 Kgs",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "2KI",
+   "name": "2 Kings",
+   "abbr": "2 Kgs",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "1CH",
+   "name": "1 Chronicles",
+   "abbr": "1 Chr",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "2CH",
+   "name": "2 Chronicles",
+   "abbr": "2 Chr",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "EZR",
+   "name": "Ezra",
+   "abbr": "Ezra",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "NEH",
+   "name": "Nehemiah",
+   "abbr": "Neh",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "TOB",
+   "name": "Tobit",
+   "abbr": "Tob",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "JDT",
+   "name": "Judith",
+   "abbr": "Jdt",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "EST",
+   "name": "Esther",
+   "abbr": "Esth",
+   "testament": "OT",
+   "canon": "protestant"
+  },
+  {
+   "id": "ESG",
+   "name": "Esther",
+   "abbr": "Esth",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "1MA",
+   "name": "1 Maccabees",
+   "abbr": "1 Macc",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "2MA",
+   "name": "2 Maccabees",
+   "abbr": "2 Macc",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "JOB",
+   "name": "Job",
+   "abbr": "Job",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "PSA",
+   "name": "Psalms",
+   "abbr": "Ps",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "PRO",
+   "name": "Proverbs",
+   "abbr": "Prov",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "ECC",
+   "name": "Ecclesiastes",
+   "abbr": "Eccl",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "SNG",
+   "name": "Song of Songs",
+   "abbr": "Song",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "WIS",
+   "name": "Wisdom",
+   "abbr": "Wis",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "SIR",
+   "name": "Sirach",
+   "abbr": "Sir",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "ISA",
+   "name": "Isaiah",
+   "abbr": "Isa",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "JER",
+   "name": "Jeremiah",
+   "abbr": "Jer",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "LAM",
+   "name": "Lamentations",
+   "abbr": "Lam",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "BAR",
+   "name": "Baruch",
+   "abbr": "Bar",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "EZK",
+   "name": "Ezekiel",
+   "abbr": "Ezek",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "DAN",
+   "name": "Daniel",
+   "abbr": "Dan",
+   "testament": "OT",
+   "canon": "protestant"
+  },
+  {
+   "id": "DAG",
+   "name": "Daniel",
+   "abbr": "Dan",
+   "testament": "OT",
+   "canon": "catholic"
+  },
+  {
+   "id": "HOS",
+   "name": "Hosea",
+   "abbr": "Hos",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "JOL",
+   "name": "Joel",
+   "abbr": "Joel",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "AMO",
+   "name": "Amos",
+   "abbr": "Amos",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "OBA",
+   "name": "Obadiah",
+   "abbr": "Obad",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "JON",
+   "name": "Jonah",
+   "abbr": "Jonah",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "MIC",
+   "name": "Micah",
+   "abbr": "Mic",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "NAM",
+   "name": "Nahum",
+   "abbr": "Nah",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "HAB",
+   "name": "Habakkuk",
+   "abbr": "Hab",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "ZEP",
+   "name": "Zephaniah",
+   "abbr": "Zeph",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "HAG",
+   "name": "Haggai",
+   "abbr": "Hag",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "ZEC",
+   "name": "Zechariah",
+   "abbr": "Zech",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "MAL",
+   "name": "Malachi",
+   "abbr": "Mal",
+   "testament": "OT",
+   "canon": "both"
+  },
+  {
+   "id": "MAT",
+   "name": "Matthew",
+   "abbr": "Matt",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "MRK",
+   "name": "Mark",
+   "abbr": "Mark",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "LUK",
+   "name": "Luke",
+   "abbr": "Luke",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "JHN",
+   "name": "John",
+   "abbr": "John",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "ACT",
+   "name": "Acts",
+   "abbr": "Acts",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "ROM",
+   "name": "Romans",
+   "abbr": "Rom",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "1CO",
+   "name": "1 Corinthians",
+   "abbr": "1 Cor",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "2CO",
+   "name": "2 Corinthians",
+   "abbr": "2 Cor",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "GAL",
+   "name": "Galatians",
+   "abbr": "Gal",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "EPH",
+   "name": "Ephesians",
+   "abbr": "Eph",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "PHP",
+   "name": "Philippians",
+   "abbr": "Phil",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "COL",
+   "name": "Colossians",
+   "abbr": "Col",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "1TH",
+   "name": "1 Thessalonians",
+   "abbr": "1 Thess",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "2TH",
+   "name": "2 Thessalonians",
+   "abbr": "2 Thess",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "1TI",
+   "name": "1 Timothy",
+   "abbr": "1 Tim",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "2TI",
+   "name": "2 Timothy",
+   "abbr": "2 Tim",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "TIT",
+   "name": "Titus",
+   "abbr": "Titus",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "PHM",
+   "name": "Philemon",
+   "abbr": "Phlm",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "HEB",
+   "name": "Hebrews",
+   "abbr": "Heb",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "JAS",
+   "name": "James",
+   "abbr": "Jas",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "1PE",
+   "name": "1 Peter",
+   "abbr": "1 Pet",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "2PE",
+   "name": "2 Peter",
+   "abbr": "2 Pet",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "1JN",
+   "name": "1 John",
+   "abbr": "1 John",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "2JN",
+   "name": "2 John",
+   "abbr": "2 John",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "3JN",
+   "name": "3 John",
+   "abbr": "3 John",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "JUD",
+   "name": "Jude",
+   "abbr": "Jude",
+   "testament": "NT",
+   "canon": "both"
+  },
+  {
+   "id": "REV",
+   "name": "Revelation",
+   "abbr": "Rev",
+   "testament": "NT",
+   "canon": "both"
+  }
+ ],
+ "order": {
+  "catholic": [
+   "GEN",
+   "EXO",
+   "LEV",
+   "NUM",
+   "DEU",
+   "JOS",
+   "JDG",
+   "RUT",
+   "1SA",
+   "2SA",
+   "1KI",
+   "2KI",
+   "1CH",
+   "2CH",
+   "EZR",
+   "NEH",
+   "TOB",
+   "JDT",
+   "ESG",
+   "1MA",
+   "2MA",
+   "JOB",
+   "PSA",
+   "PRO",
+   "ECC",
+   "SNG",
+   "WIS",
+   "SIR",
+   "ISA",
+   "JER",
+   "LAM",
+   "BAR",
+   "EZK",
+   "DAG",
+   "HOS",
+   "JOL",
+   "AMO",
+   "OBA",
+   "JON",
+   "MIC",
+   "NAM",
+   "HAB",
+   "ZEP",
+   "HAG",
+   "ZEC",
+   "MAL",
+   "MAT",
+   "MRK",
+   "LUK",
+   "JHN",
+   "ACT",
+   "ROM",
+   "1CO",
+   "2CO",
+   "GAL",
+   "EPH",
+   "PHP",
+   "COL",
+   "1TH",
+   "2TH",
+   "1TI",
+   "2TI",
+   "TIT",
+   "PHM",
+   "HEB",
+   "JAS",
+   "1PE",
+   "2PE",
+   "1JN",
+   "2JN",
+   "3JN",
+   "JUD",
+   "REV"
+  ],
+  "protestant": [
+   "GEN",
+   "EXO",
+   "LEV",
+   "NUM",
+   "DEU",
+   "JOS",
+   "JDG",
+   "RUT",
+   "1SA",
+   "2SA",
+   "1KI",
+   "2KI",
+   "1CH",
+   "2CH",
+   "EZR",
+   "NEH",
+   "EST",
+   "JOB",
+   "PSA",
+   "PRO",
+   "ECC",
+   "SNG",
+   "ISA",
+   "JER",
+   "LAM",
+   "EZK",
+   "DAN",
+   "HOS",
+   "JOL",
+   "AMO",
+   "OBA",
+   "JON",
+   "MIC",
+   "NAM",
+   "HAB",
+   "ZEP",
+   "HAG",
+   "ZEC",
+   "MAL",
+   "MAT",
+   "MRK",
+   "LUK",
+   "JHN",
+   "ACT",
+   "ROM",
+   "1CO",
+   "2CO",
+   "GAL",
+   "EPH",
+   "PHP",
+   "COL",
+   "1TH",
+   "2TH",
+   "1TI",
+   "2TI",
+   "TIT",
+   "PHM",
+   "HEB",
+   "JAS",
+   "1PE",
+   "2PE",
+   "1JN",
+   "2JN",
+   "3JN",
+   "JUD",
+   "REV"
+  ]
+ }
+}

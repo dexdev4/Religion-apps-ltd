@@ -1,0 +1,147 @@
+// Ties the calendar to the written plan: which day is today, which days are open,
+// and lookups across all written content.
+
+import { MONTHS, getMonth } from '../content/months';
+import type { DayPlan, MemoryVerse, MonthPlan, Question, Reading } from '../content/types';
+import { type Canon, bookName, chapterCount, editionFor, getBook } from './bible';
+import { addDays, daysInMonth, makeKey, nextMonthStart, parts, type DayKey } from './dates';
+
+/** The first day the plan runs. Before this the app shows a preview. */
+export const LAUNCH: DayKey = '2027-01-01';
+
+export function dayPlanFor(key: DayKey): DayPlan | undefined {
+  const { month, day } = parts(key);
+  return getMonth(month).days?.find((d) => d.day === day);
+}
+
+export function isWritten(month: number): boolean {
+  return !!getMonth(month).days?.length;
+}
+
+/** The first written month from today, used for the preview before a month's content exists. */
+export function previewMonth(): number {
+  return MONTHS.find((m) => m.days?.length)?.month ?? 1;
+}
+
+/** The year a preview of a month runs in: the next time that month comes round. */
+export function previewYear(today: DayKey, month: number): number {
+  const { year, month: m } = parts(today);
+  if (today < LAUNCH) return parts(LAUNCH).year;
+  return month >= m ? year : year + 1;
+}
+
+export type DayState = 'done' | 'today' | 'open' | 'missed' | 'upcoming' | 'unwritten';
+
+/**
+ * A plan day opens on its date and stays open until the end of the following month.
+ * With preview on, every written day is open.
+ */
+export function dayState(key: DayKey, today: DayKey, done: boolean, preview: boolean): DayState {
+  if (done) return 'done';
+  if (!dayPlanFor(key)) return 'unwritten';
+  if (preview) return key === today ? 'today' : 'open';
+  if (key > today) return 'upcoming';
+  if (key === today) return 'today';
+  const { year, month } = parts(key);
+  return today < closesOn(year, month) ? 'open' : 'missed';
+}
+
+/** The first day after a month's days (and its review) close: the start of the month after next. */
+export function closesOn(year: number, month: number): DayKey {
+  const next = parts(nextMonthStart(year, month));
+  return nextMonthStart(next.year, next.month);
+}
+
+export function canOpenDay(state: DayState): boolean {
+  return state === 'today' || state === 'open' || state === 'done';
+}
+
+export function monthDays(year: number, month: number): DayKey[] {
+  const n = daysInMonth(year, month);
+  return Array.from({ length: n }, (_, i) => makeKey(year, month, i + 1));
+}
+
+/** The month review opens three days before the month ends and closes when the next month ends. */
+export function reviewOpen(year: number, month: number, today: DayKey, preview: boolean): boolean {
+  if (!isWritten(month)) return false;
+  if (preview) return true;
+  const opens = addDays(makeKey(year, month, daysInMonth(year, month)), -2);
+  return today >= opens && today < closesOn(year, month);
+}
+
+export type Tier = 'bronze' | 'silver' | 'gold';
+
+export function tierFor(percent: number): Tier | null {
+  if (percent >= 95) return 'gold';
+  if (percent >= 80) return 'silver';
+  if (percent >= 60) return 'bronze';
+  return null;
+}
+
+export const TIER_RANK: Record<Tier, number> = { bronze: 1, silver: 2, gold: 3 };
+
+// ---------- Readings ----------
+
+/** A month's readings for one reader: Catholic-only books removed for Protestants, editions swapped. */
+export function readingsFor(plan: MonthPlan | DayPlan, canon: Canon): Reading[] {
+  return plan.readings
+    .filter((rd) => {
+      const meta = getBook(rd.book);
+      return !meta || meta.canon === 'both' || meta.canon === canon || rd.book === 'EST' || rd.book === 'DAN';
+    })
+    .map((rd) => {
+      const book = editionFor(rd.book, canon);
+      const to = rd.to === chapterCount(rd.book) ? chapterCount(book) : rd.to;
+      return { book, from: rd.from, to };
+    });
+}
+
+export function formatReading(rd: Reading): string {
+  const name = bookName(rd.book);
+  return rd.from === rd.to ? `${name} ${rd.from}` : `${name} ${rd.from}–${rd.to}`;
+}
+
+export function formatReadings(list: Reading[]): string {
+  // "Genesis 49–50; Exodus 1"
+  return list.map(formatReading).join('; ');
+}
+
+// ---------- Content lookups ----------
+
+export interface QuestionInfo {
+  question: Question;
+  month: number;
+  day: number;
+}
+
+let questionIndex: Map<string, QuestionInfo> | null = null;
+
+export function allQuestions(): Map<string, QuestionInfo> {
+  if (!questionIndex) {
+    questionIndex = new Map();
+    for (const m of MONTHS) {
+      for (const d of m.days ?? []) {
+        for (const q of d.questions) questionIndex.set(q.id, { question: q, month: m.month, day: d.day });
+      }
+    }
+  }
+  return questionIndex;
+}
+
+export function monthQuestions(month: number): Question[] {
+  return (getMonth(month).days ?? []).flatMap((d) => d.questions);
+}
+
+export function allMemoryVerses(): MemoryVerse[] {
+  return MONTHS.flatMap((m) => m.memoryVerses ?? []);
+}
+
+export function memoryVerseById(id: string): MemoryVerse | undefined {
+  return allMemoryVerses().find((v) => v.id === id);
+}
+
+/** The memory verse a plan day introduces, if any. */
+export function memoryVerseForDay(key: DayKey): MemoryVerse | undefined {
+  const { month, day } = parts(key);
+  return getMonth(month).memoryVerses?.find((v) => v.introDay === day);
+}

@@ -1,1 +1,65 @@
-# Religion-apps-ltd
+# Scripture Year
+
+*Working title.* The whole Bible in a year: one section each month, a short daily session, and the verses worth knowing by heart. Everyone reads the same month together, and the plan repeats every year.
+
+## What's in it
+
+- **Daily session (about 10 minutes):** a summary of the day's chapters, one key passage to read in full (with text-to-speech), and a six-question quiz. Every answer comes with an explanation and a link to the verse.
+- **Spaced review:** questions you miss come back the next day, and ones you get right return after longer and longer gaps.
+- **Memory verses:** 3–5 key verses a month, learned by typing the first letter of each word as more of the verse is hidden, then reviewed on a schedule.
+- **Month review:** 15 questions from the whole month. Pass it to unveil that month's artifact in your **collection**, a cabinet of 3D pieces you can turn and inspect. Your score sets the plinth: bronze, silver or gold.
+- **Full Bible reader**, with Catholic (73 books) or Protestant (66 books) canon chosen at the start.
+- Streaks (two missed days a month won't break one), a calendar, and progress for the year.
+- Works offline and installs as an app (PWA). There are no accounts: progress stays on the device, with backup and restore in Settings.
+
+**Written so far:** January (Genesis and Exodus): 31 days, 186 questions, 5 memory verses, and the Tablets of the Law artifact. The other eleven months are planned in `src/content/months.ts`.
+
+## The plan
+
+| Month | Reading |
+| --- | --- |
+| January | Genesis, Exodus |
+| February | Leviticus, Numbers |
+| March | Deuteronomy, Joshua, Judges, Ruth |
+| April | John, Acts, Romans (Easter) |
+| May | 1 Samuel to 1 Kings |
+| June | 2 Kings, 1–2 Chronicles, Tobit*, Judith* |
+| July | Ezra, Nehemiah, Esther, 1–2 Maccabees*, Job, Psalms 1–41 |
+| August | Psalms 42–150, Proverbs, Wisdom* |
+| September | 1 Corinthians to Revelation |
+| October | Ecclesiastes, Song of Songs, Sirach*, Isaiah, Jeremiah |
+| November | Lamentations, Baruch*, Ezekiel, Daniel, the twelve minor prophets |
+| December | Matthew, Mark, Luke (Advent and Christmas) |
+
+\* Catholic Bibles only. Lesson questions stay on ground both traditions share.
+
+## Bible text
+
+The [World English Bible](https://worldenglish.bible/), which is in the public domain: the Catholic edition (`eng-web-c`) and the Updated edition (`engwebu`), from eBible.org. To rebuild the JSON in `public/bible/`:
+
+```sh
+npm run bible:fetch   # downloads the USFM files into .bible-src/
+npm run bible:build   # writes public/bible/*.json and src/data/verseCounts.json
+```
+
+## Development
+
+```sh
+npm install
+npm run dev        # http://localhost:5173
+npm test           # content checks (every reference, quote and question) and logic tests
+npm run build      # typecheck and production build in dist/
+npm run smoke      # after a build: walks through the app in Chromium and saves screenshots/
+```
+
+Add `?date=2027-01-15` to the URL (or use Settings → Preview) to pretend it's another day.
+
+Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). The 3D pieces and their textures are generated in code, so nothing is downloaded at run time.
+
+### Layout
+
+- `src/content/`: the reading plan, each month's days and questions (`january.ts`), memory verses and artifacts
+- `src/lib/`: dates, Bible text access, spaced repetition, memory practice, streaks, plan rules and the store
+- `src/screens/`, `src/components/`: the interface
+- `src/three/`: the collection cabinet and artifact models
+- `scripts/`: Bible conversion and the smoke test

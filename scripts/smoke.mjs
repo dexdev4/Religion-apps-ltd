@@ -1,0 +1,181 @@
+// Walks through the main screens in a headless browser and saves screenshots to screenshots/.
+// Run `npm run build` first. Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium).
+
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { preview } from 'vite';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error('Playwright is not installed. Run: npm i -D playwright && npx playwright install chromium');
+  process.exit(1);
+}
+
+const OUT = 'screenshots';
+mkdirSync(OUT, { recursive: true });
+
+const server = await preview({ preview: { port: 4179, strictPort: true }, logLevel: 'warn' });
+const BASE = 'http://localhost:4179/';
+const browser = await chromium.launch();
+const problems = [];
+
+async function newPage({ state, dark = false } = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    colorScheme: dark ? 'dark' : 'light',
+    serviceWorkers: 'block',
+  });
+  if (state) {
+    await context.addInitScript((s) => localStorage.setItem('scripture-year', JSON.stringify({ state: s, version: 1 })), state);
+  }
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
+  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  return page;
+}
+
+const shot = (page, name, full = false) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
+const go = async (page, hash, query = '') => {
+  await page.goto(`${BASE}${query}#${hash}`);
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(300);
+};
+
+const settings = (extra = {}) => ({
+  canon: 'catholic', onboarded: true, textSize: 'md', theme: 'system', preview: false, dateOverride: null, ...extra,
+});
+const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], reviews: {} };
+
+// 1. First visit: onboarding.
+{
+  const page = await newPage();
+  await go(page, '/', '?date=2026-12-10');
+  await shot(page, '01-welcome');
+  await page.getByRole('button', { name: /Get started/ }).click();
+  await page.getByRole('button', { name: /Catholic/ }).click();
+  await shot(page, '02-choose-bible');
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.getByRole('button', { name: /Begin/ }).click();
+  await page.waitForTimeout(300);
+  await shot(page, '03-today-before-launch', true);
+  await page.getByRole('button', { name: /Preview January now/ }).click();
+  await page.waitForTimeout(300);
+  await shot(page, '04-today-preview', true);
+  await page.context().close();
+}
+
+// 2. A daily session on 1 January.
+{
+  const page = await newPage({ state: { ...base, settings: settings({ dateOverride: '2027-01-01' }) } });
+  await go(page, '/session/2027-01-01');
+  await shot(page, '05-session-summary', true);
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await page.waitForTimeout(600);
+  await shot(page, '06-session-passage');
+  await page.getByRole('button', { name: /Start the quiz/ }).click();
+  await shot(page, '07-quiz-question');
+  const nextButton = page.getByRole('button', { name: /Next question|On to the memory verse|Finish/ });
+  for (let q = 0; q < 12; q++) {
+    for (let k = 0; k < 8 && !(await nextButton.isVisible()); k++) {
+      await page.locator('button.option:not([disabled])').first().click();
+    }
+    if (q === 0) await shot(page, '08-quiz-feedback', true);
+    const label = await nextButton.textContent();
+    await nextButton.click();
+    if (!/Next question/.test(label ?? '')) break;
+  }
+  await page.waitForTimeout(500);
+  await shot(page, '09-memory-verse', true);
+  // Type the first letter of each word in GEN 1:1.
+  await page.getByRole('button', { name: /I've read it/ }).click().catch(() => {});
+  const input = page.locator('input.type-input').first();
+  if (await input.count()) {
+    await input.focus();
+    await page.keyboard.type('ItbGcthate');
+    await page.waitForTimeout(300);
+    await shot(page, '10-memory-verse-typed', true);
+  }
+  await page.getByRole('button', { name: /Skip for today/ }).click().catch(() => {});
+  await page.waitForTimeout(300);
+  await shot(page, '11-session-done');
+  await page.context().close();
+}
+
+// 3. The other tabs, part-way through January.
+{
+  const days = {};
+  const activity = {};
+  for (let d = 1; d <= 9; d++) {
+    if (d === 4) continue;
+    const k = `2027-01-${String(d).padStart(2, '0')}`;
+    days[k] = { completedOn: k, correct: 5, total: 6 };
+    activity[k] = true;
+  }
+  const memory = { 'jan-gen-1-1': { status: 'review', due: '2027-01-12', interval: 3, reps: 3, lapses: 0, last: '2027-01-09', startedOn: '2027-01-01' } };
+  const state = { ...base, days, activity, memory, settings: settings({ dateOverride: '2027-01-10' }) };
+  const page = await newPage({ state });
+  await go(page, '/');
+  await shot(page, '12-today-january', true);
+  await go(page, '/read');
+  await shot(page, '13-reader-books');
+  await go(page, '/read/GEN/1');
+  await page.waitForTimeout(500);
+  await shot(page, '14-reader-genesis-1');
+  await go(page, '/read/PSA/23');
+  await page.waitForTimeout(500);
+  await shot(page, '15-reader-psalm-23');
+  await go(page, '/memorize');
+  await shot(page, '16-memorize', true);
+  await go(page, '/progress');
+  await shot(page, '17-progress', true);
+  await go(page, '/settings');
+  await shot(page, '18-settings', true);
+  await page.context().close();
+}
+
+// 4. The month review and the collection.
+{
+  const state = {
+    ...base,
+    reviews: { '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 } },
+    settings: settings({ dateOverride: '2027-01-30' }),
+  };
+  const page = await newPage({ state });
+  await go(page, '/review/2027-01');
+  await shot(page, '19-review-intro');
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '20-collection-shelf', true);
+  await go(page, '/collection/1');
+  await page.waitForTimeout(2500);
+  await shot(page, '21-collection-tablets');
+  await go(page, '/collection/2');
+  await page.waitForTimeout(2000);
+  await shot(page, '22-collection-veiled');
+  await page.context().close();
+}
+
+// 5. Dark mode.
+{
+  const page = await newPage({ dark: true, state: { ...base, settings: settings({ dateOverride: '2027-01-10' }) } });
+  await go(page, '/');
+  await shot(page, '23-today-dark');
+  await go(page, '/session/2027-01-10');
+  await shot(page, '24-session-dark');
+  await page.context().close();
+}
+
+await browser.close();
+await new Promise((resolve) => server.httpServer.close(resolve));
+
+if (problems.length) {
+  console.log(`\n${problems.length} problem(s):`);
+  for (const p of [...new Set(problems)]) console.log(' -', p);
+  process.exitCode = 1;
+} else {
+  console.log(`Screenshots saved to ${OUT}/. No console errors.`);
+}

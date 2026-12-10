@@ -1,0 +1,176 @@
+import { useRef, useState } from 'react';
+import { Segmented, Switch, TopBar, useToast } from '../components/ui';
+import type { Canon } from '../lib/bible';
+import { TRANSLATION } from '../lib/bible';
+import { todayKey } from '../lib/dates';
+import { exportData, useStore, type TextSize, type Theme } from '../lib/store';
+
+export default function Settings() {
+  const settings = useStore((s) => s.settings);
+  const update = useStore((s) => s.updateSettings);
+  const resetAll = useStore((s) => s.resetAll);
+  const importData = useStore((s) => s.importData);
+  const [toast, showToast] = useToast();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  const download = () => {
+    const blob = new Blob([exportData()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `scripture-year-backup-${todayKey()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Backup downloaded');
+  };
+
+  return (
+    <div className="screen">
+      <TopBar title="Settings" back="/" />
+
+      <section className="stack">
+        <h2 className="tag">Your Bible</h2>
+        <div className="card flat stack">
+          <Segmented<Canon>
+            label="Bible"
+            value={settings.canon}
+            onChange={(canon) => update({ canon })}
+            options={[
+              { value: 'catholic', label: 'Catholic · 73 books' },
+              { value: 'protestant', label: 'Protestant · 66 books' },
+            ]}
+          />
+          <p className="small muted" style={{ margin: 0 }}>
+            Catholic Bibles include Tobit, Judith, 1–2 Maccabees, Wisdom, Sirach and Baruch, and longer Esther and Daniel.
+            They appear in the reader and in the months where they belong.
+          </p>
+        </div>
+      </section>
+
+      <section className="stack mt-24">
+        <h2 className="tag">Reading</h2>
+        <div className="card flat stack">
+          <div className="small" style={{ fontWeight: 600 }}>Text size</div>
+          <Segmented<TextSize>
+            label="Text size"
+            value={settings.textSize}
+            onChange={(textSize) => update({ textSize })}
+            options={[
+              { value: 'sm', label: 'Small' },
+              { value: 'md', label: 'Medium' },
+              { value: 'lg', label: 'Large' },
+              { value: 'xl', label: 'Largest' },
+            ]}
+          />
+          <p className="reading" style={{ margin: 0 }}>In the beginning, God created the heavens and the earth.</p>
+          <div className="small" style={{ fontWeight: 600 }}>Appearance</div>
+          <Segmented<Theme>
+            label="Appearance"
+            value={settings.theme}
+            onChange={(theme) => update({ theme })}
+            options={[
+              { value: 'system', label: 'Automatic' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section className="stack mt-24">
+        <h2 className="tag">Preview</h2>
+        <div className="card flat stack">
+          <div className="row-between">
+            <div className="grow">
+              <div style={{ fontWeight: 600 }}>Open every written day</div>
+              <div className="small muted">Try the whole of January now instead of a day at a time.</div>
+            </div>
+            <Switch checked={settings.preview} onChange={(preview) => update({ preview })} label="Open every written day" />
+          </div>
+          <div className="divider" />
+          <div className="row-between">
+            <div className="grow">
+              <div style={{ fontWeight: 600 }}>Pretend today is</div>
+              <div className="small muted">For testing the calendar. Leave empty to use the real date.</div>
+            </div>
+            <input
+              type="date"
+              value={settings.dateOverride ?? ''}
+              onChange={(e) => update({ dateOverride: e.target.value || null })}
+              aria-label="Pretend today is"
+              style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', background: 'var(--surface)' }}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="stack mt-24">
+        <h2 className="tag">Your data</h2>
+        <div className="card flat stack">
+          <p className="small muted" style={{ margin: 0 }}>
+            Everything is stored only on this device. There's no account, no tracking and nothing is sent anywhere. Download
+            a backup to move to another device.
+          </p>
+          <div className="grid-2">
+            <button className="btn" onClick={download}>Download backup</button>
+            <button className="btn" onClick={() => file.current?.click()}>Restore backup</button>
+          </div>
+          <input
+            ref={file}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              try {
+                const ok = importData(JSON.parse(await f.text()));
+                showToast(ok ? 'Backup restored' : "That file isn't a Scripture Year backup");
+              } catch {
+                showToast("That file couldn't be read");
+              }
+              e.target.value = '';
+            }}
+          />
+          {confirmReset ? (
+            <div className="feedback bad stack">
+              <h3>Erase all progress?</h3>
+              <p>Days completed, quiz history, memory verses and your collection will be removed from this device.</p>
+              <div className="grid-2">
+                <button className="btn" onClick={() => setConfirmReset(false)}>Cancel</button>
+                <button
+                  className="btn"
+                  style={{ background: 'var(--bad)', color: '#fff', borderColor: 'transparent' }}
+                  onClick={() => {
+                    resetAll();
+                    setConfirmReset(false);
+                    showToast('Progress erased');
+                  }}
+                >
+                  Erase
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button className="btn ghost small" style={{ color: 'var(--bad)' }} onClick={() => setConfirmReset(true)}>
+              Erase all progress
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section className="stack mt-24">
+        <h2 className="tag">About</h2>
+        <div className="card flat stack small">
+          <p style={{ margin: 0 }}>
+            <b>Scripture Year</b> takes you through the whole Bible in a year: one section each month, a short daily
+            session, and the verses worth knowing by heart.
+          </p>
+          <p className="muted" style={{ margin: 0 }}>Bible text: {TRANSLATION.note}</p>
+        </div>
+      </section>
+      {toast}
+    </div>
+  );
+}
