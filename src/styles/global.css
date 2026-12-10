@@ -21,8 +21,8 @@
   --radius: 18px;
   --radius-sm: 12px;
   --read-size: 18px;
-  --ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
+  --ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Literata Variable', Literata, Georgia, 'Times New Roman', serif;
   --tabbar-h: 64px;
   color-scheme: light;
 }
