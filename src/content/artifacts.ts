@@ -24,9 +24,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'shofar',
     month: 3,
     name: "Ram's-Horn Trumpet",
-    description: "The trumpets of rams' horns the priests blew as Israel marched around Jericho.",
-    refs: ['JOS 6:4-20'],
-    modeled: false,
+    description:
+      "Seven priests carried \"trumpets of rams' horns\" before the ark as Israel marched around Jericho, once a day for six days and seven times on the seventh. At the long blast the people shouted, and the wall fell down flat. The same horn, the shofar, sounded at Sinai, announced the Year of Jubilee, and was blown by Gideon's three hundred. It is still sounded at the Jewish New Year.",
+    refs: ['JOS 6:4-20', 'EXO 19:16-19', 'LEV 25:9', 'JDG 7:16-22'],
+    modeled: true,
   },
   {
     id: 'alabaster',

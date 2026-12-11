@@ -28,7 +28,7 @@ export default defineConfig({
       },
       workbox: {
         // The written months' books are stored up front so their sessions work offline; others are kept once opened.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'bible/{GEN,EXO,LEV,NUM}.json'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'bible/{GEN,EXO,LEV,NUM,DEU,JOS,JDG,RUT}.json'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {

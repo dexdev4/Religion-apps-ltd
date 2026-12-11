@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Tier } from '../lib/plan';
-import { glow, hammered, tabletFace } from './textures';
+import { glow, hammered, hornTexture, tabletFace, woodGrain } from './textures';
 
 /** Soft studio lighting from a generated room, so reflections work offline. */
 export function StudioEnvironment({ intensity = 1 }: { intensity?: number }) {
@@ -292,6 +292,157 @@ export function Lampstand() {
   );
 }
 
+// ---------- Ram's-horn trumpet (shofar) ----------
+// Joshua 6: "seven trumpets of rams' horns". A tapering, slightly twisted horn with
+// growth ridges and an open bell, resting in two cradles on a wooden stand.
+
+/** The horn's centre line, from mouthpiece to bell. */
+const HORN_PATH = new THREE.CatmullRomCurve3(
+  [
+    [-0.6, 0.53, -0.02],
+    [-0.52, 0.45, 0],
+    [-0.34, 0.36, 0.03],
+    [-0.08, 0.32, 0.05],
+    [0.18, 0.35, 0.05],
+    [0.38, 0.44, 0.02],
+    [0.5, 0.58, -0.03],
+    [0.54, 0.74, -0.09],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+  false,
+  'centripetal',
+);
+
+const smooth = (a: number, b: number, t: number) => {
+  const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+};
+
+/** Radius of the horn at t (0 = mouthpiece, 1 = bell), before ridges. */
+function hornRadius(t: number): number {
+  return 0.021 + 0.056 * Math.pow(t, 1.35) + 0.022 * Math.pow(smooth(0.82, 1, t), 2);
+}
+
+/** How much flatter the horn is in one direction: ram's horns are oval, not round. */
+const HORN_FLAT = 0.82;
+
+function hornGeometry(): THREE.BufferGeometry {
+  const LEN = 160; // rings along the outside
+  const INNER = 24; // rings back inside the bell
+  const SEG = 40; // vertices around each ring
+  const frames = HORN_PATH.computeFrenetFrames(LEN, false);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  const p = new THREE.Vector3();
+  const ring = (t: number, frame: number, radius: number, u: number, shade: number) => {
+    HORN_PATH.getPointAt(t, p);
+    const n = frames.normals[frame];
+    const b = frames.binormals[frame];
+    const twist = t * 1.1;
+    for (let j = 0; j <= SEG; j++) {
+      const a = (j / SEG) * Math.PI * 2 + twist;
+      const cx = Math.cos(a) * radius;
+      const cy = Math.sin(a) * radius * HORN_FLAT;
+      pos.push(p.x + n.x * cx + b.x * cy, p.y + n.y * cx + b.y * cy, p.z + n.z * cx + b.z * cy);
+      uv.push(u, j / SEG);
+      col.push(shade, shade, shade);
+    }
+  };
+  // Outside, with growth ridges that fade in towards the bell.
+  for (let i = 0; i <= LEN; i++) {
+    const t = i / LEN;
+    const ridge = 1 + 0.04 * Math.sin(t * 74) * smooth(0.12, 0.5, t) * (1 - smooth(0.9, 1, t));
+    ring(t, i, hornRadius(t) * ridge, t, 1);
+  }
+  // The lip of the bell, then the inside, running back into the horn and darkening.
+  const wall = 0.008;
+  ring(1, LEN, hornRadius(1) - wall, 1, 0.8);
+  for (let k = 1; k <= INNER; k++) {
+    const t = 1 - (k / INNER) * 0.35;
+    ring(t, Math.round(t * LEN), Math.max(0.004, hornRadius(t) - wall), t, 0.75 - 0.45 * (k / INNER));
+  }
+  const rings = LEN + 1 + 1 + INNER;
+  const index: number[] = [];
+  for (let i = 0; i < rings - 1; i++) {
+    for (let j = 0; j < SEG; j++) {
+      const a = i * (SEG + 1) + j;
+      const b = a + SEG + 1;
+      index.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  // Average the normals where each ring meets itself, so the seam doesn't show.
+  const nor = geo.attributes.normal;
+  for (let i = 0; i < rings; i++) {
+    const a = i * (SEG + 1);
+    const b = a + SEG;
+    const nx = nor.getX(a) + nor.getX(b);
+    const ny = nor.getY(a) + nor.getY(b);
+    const nz = nor.getZ(a) + nor.getZ(b);
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nor.setXYZ(a, nx / l, ny / l, nz / l);
+    nor.setXYZ(b, nx / l, ny / l, nz / l);
+  }
+  return geo;
+}
+
+/** Where the stand holds the horn. */
+const CRADLES = [0.3, 0.7];
+const STAND_TOP = 0.04;
+
+export function Shofar() {
+  const parts = useMemo(() => {
+    const map = hornTexture();
+    const horn = new THREE.MeshPhysicalMaterial({
+      map, color: '#e6c08c', vertexColors: true, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.35, side: THREE.DoubleSide,
+    });
+    const grain = woodGrain();
+    const wood = new THREE.MeshStandardMaterial({ map: grain, color: '#b07a4c', roughness: 0.6 });
+    const geometry = hornGeometry();
+    const cradles = CRADLES.map((t) => {
+      const at = HORN_PATH.getPointAt(t);
+      const tangent = HORN_PATH.getTangentAt(t);
+      const r = hornRadius(t) * 1.06;
+      const ring = new THREE.TorusGeometry(r, 0.009, 8, 24, Math.PI);
+      ring.rotateZ(Math.PI); // the lower half, a U under the horn
+      ring.rotateY(Math.PI / 2);
+      const bottom = at.y - r;
+      const postH = bottom - STAND_TOP;
+      const post = new THREE.CylinderGeometry(0.016, 0.02, postH, 14);
+      return { at, ring, post, postH, bottom, turn: -Math.atan2(tangent.z, tangent.x) };
+    });
+    return { map, horn, grain, wood, geometry, cradles };
+  }, []);
+  useEffect(
+    () => () => {
+      parts.geometry.dispose();
+      parts.cradles.forEach((c) => { c.ring.dispose(); c.post.dispose(); });
+      parts.map.dispose();
+      parts.grain.dispose();
+      parts.horn.dispose();
+      parts.wood.dispose();
+    },
+    [parts],
+  );
+  return (
+    <group>
+      <RoundedBox args={[1.12, STAND_TOP, 0.3]} radius={0.012} smoothness={3} position={[0, STAND_TOP / 2, 0]} material={parts.wood} castShadow receiveShadow />
+      {parts.cradles.map((c, i) => (
+        <group key={i}>
+          <mesh geometry={c.post} material={parts.wood} position={[c.at.x, STAND_TOP + c.postH / 2, c.at.z]} castShadow />
+          <mesh geometry={c.ring} material={parts.wood} position={c.at} rotation={[0, c.turn, 0]} castShadow />
+        </group>
+      ))}
+      <mesh geometry={parts.geometry} material={parts.horn} castShadow receiveShadow />
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -336,6 +487,7 @@ export function Veiled({ gilded = false }: { gilded?: boolean }) {
 const MODELS: Record<string, ComponentType> = {
   tablets: Tablets,
   lampstand: Lampstand,
+  shofar: Shofar,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

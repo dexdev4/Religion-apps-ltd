@@ -184,3 +184,51 @@ export function glow(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * Colour for a ram's horn, laid out with u along the horn (mouthpiece at 0, bell at 1)
+ * and v around it: dark at the tip, pale at the bell, with grain and growth bands.
+ */
+export function hornTexture(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 128;
+  const [c, ctx] = canvas(W, H);
+  const g = ctx.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, '#24170e');
+  g.addColorStop(0.15, '#46301c');
+  g.addColorStop(0.4, '#7e5732');
+  g.addColorStop(0.68, '#b0844f');
+  g.addColorStop(0.9, '#d0aa74');
+  g.addColorStop(1, '#ddbf8f');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  const rand = seeded('horn');
+  // Growth bands across the horn.
+  let x = 10;
+  while (x < W) {
+    const w = 2 + rand() * 6;
+    ctx.fillStyle = `rgba(60, 38, 20, ${0.08 + rand() * 0.16})`;
+    ctx.fillRect(x, 0, w, H);
+    x += w + 6 + rand() * 18;
+  }
+  // Grain along the horn, drawn twice around so it wraps without a seam.
+  for (let i = 0; i < 260; i++) {
+    const y = rand() * H;
+    const x0 = rand() * W;
+    const len = 30 + rand() * 180;
+    ctx.strokeStyle = rand() > 0.45 ? `rgba(50, 30, 15, ${0.1 + rand() * 0.25})` : `rgba(245, 230, 200, ${0.08 + rand() * 0.18})`;
+    ctx.lineWidth = 0.6 + rand() * 1.6;
+    for (const dy of [0, -H, H]) {
+      ctx.beginPath();
+      ctx.moveTo(x0, y + dy);
+      ctx.bezierCurveTo(x0 + len * 0.3, y + dy + (rand() - 0.5) * 4, x0 + len * 0.7, y + dy + (rand() - 0.5) * 4, x0 + len, y + dy);
+      ctx.stroke();
+    }
+  }
+  speckle(ctx, W, H, 'horn-speckle', 1500, ['#3a2614', '#f0e0c0']);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}

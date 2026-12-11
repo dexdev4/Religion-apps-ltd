@@ -208,6 +208,31 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 
+// 7. March: Joshua's farewell and the ram's-horn trumpet.
+{
+  const state = {
+    ...base,
+    reviews: {
+      '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+      '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+      '2027-03': { best: 71, tier: 'bronze', takenOn: '2027-03-30', attempts: 1 },
+    },
+    settings: settings({ dateOverride: '2027-03-22' }),
+  };
+  const page = await newPage({ state });
+  await go(page, '/');
+  await shot(page, '31-today-march', true);
+  await go(page, '/session/2027-03-22');
+  await shot(page, '32-session-march', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '33-collection-three-earned', true);
+  await go(page, '/collection/3');
+  await page.waitForTimeout(2500);
+  await shot(page, '34-collection-shofar');
+  await page.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 
