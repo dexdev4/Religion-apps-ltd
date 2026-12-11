@@ -631,3 +631,66 @@ export function plaqueTexture(): { map: THREE.CanvasTexture; bump: THREE.CanvasT
   bump.anisotropy = 8;
   return { map, bump };
 }
+
+/**
+ * Clay or stone for a turned surface: U runs around it and V up it, and both tile. `rings` fine
+ * horizontal lines are the marks a potter's fingers leave on the wheel; `decorate` paints on top.
+ * Use as map and bump map.
+ */
+export function clayTexture(
+  seed: string,
+  base: string,
+  tones: string[],
+  rings: number,
+  decorate?: (ctx: CanvasRenderingContext2D, W: number, H: number) => void,
+): THREE.CanvasTexture {
+  const W = 512;
+  const H = 512;
+  const [c, ctx] = canvas(W, H);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, W, H);
+  const rand = seeded(seed);
+  // Soft mottling, drawn at every wrapped position so it tiles.
+  for (let i = 0; i < 90; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 10 + rand() * 50;
+    const col = tones[Math.floor(rand() * tones.length)];
+    ctx.globalAlpha = 0.12 + rand() * 0.22;
+    for (const dx of [-W, 0, W]) {
+      for (const dy of [-H, 0, H]) {
+        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        g.addColorStop(0, col);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  // Throwing rings: each wavers with a whole number of periods around, so it meets itself.
+  for (let i = 0; i < rings; i++) {
+    const y0 = rand() * H;
+    const k = 1 + Math.floor(rand() * 3);
+    const a = rand() * 2.5;
+    const p = rand() * Math.PI * 2;
+    ctx.strokeStyle = rand() > 0.6 ? 'rgba(255, 235, 210, 0.08)' : 'rgba(40, 20, 8, 0.16)';
+    ctx.lineWidth = 0.7 + rand() * 1.8;
+    for (const dy of [-H, 0, H]) {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 8) {
+        const y = y0 + dy + a * Math.sin((2 * Math.PI * k * x) / W + p);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  speckle(ctx, W, H, `${seed}-grog`, 2600, tones);
+  decorate?.(ctx, W, H);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}

@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Tier } from '../lib/plan';
 import { hashString, rng } from '../lib/random';
 import {
-  alabasterTexture, censerPierce, glow, hammered, hornTexture, ironTexture, parchmentTexture, plaqueTexture, ropeTexture, scrollSheet, smokePuff,
+  alabasterTexture, censerPierce, clayTexture, glow, hammered, hornTexture, ironTexture, parchmentTexture, plaqueTexture, ropeTexture, scrollSheet, smokePuff,
   tabletFace, woodGrain,
 } from './textures';
 
@@ -1818,6 +1818,260 @@ export function Anchor() {
   );
 }
 
+// ---------- The potter's vessel ----------
+// Jeremiah 18:3-4: "I went down to the potter's house, and behold, he was making something on the wheels. When the
+// vessel that he made of the clay was marred in the hand of the potter, he made it again another vessel." A wooden
+// wheel on a basalt pivot stone carries a jug still wet from throwing. Beside it slumps the pot that was marred,
+// and on the right stands a fired storage jar with two handles and bands of red slip.
+
+const POT_BASE = { w: 1.04, h: 0.06, d: 0.5 };
+const WHEEL = { x: -0.13, z: 0, pivotH: 0.07, r: 0.235, h: 0.045 };
+const WHEEL_TOP = POT_BASE.h + WHEEL.pivotH + WHEEL.h;
+const POT_SEGMENTS = 96;
+
+/** Outside of the jug on the wheel, as [radius, height] from its foot. */
+const JUG: Array<[number, number]> = [
+  [0, 0], [0.07, 0], [0.085, 0.008], [0.105, 0.04], [0.13, 0.1], [0.146, 0.16], [0.149, 0.21], [0.14, 0.27],
+  [0.118, 0.32], [0.088, 0.36], [0.068, 0.39], [0.061, 0.415], [0.064, 0.44], [0.076, 0.462], [0.083, 0.472],
+];
+/** Outside of the fired storage jar. */
+const STORE: Array<[number, number]> = [
+  [0, 0], [0.045, 0.004], [0.075, 0.03], [0.102, 0.09], [0.125, 0.19], [0.14, 0.3], [0.148, 0.41], [0.146, 0.49],
+  [0.132, 0.55], [0.104, 0.6], [0.07, 0.632], [0.052, 0.65], [0.048, 0.685], [0.054, 0.71], [0.062, 0.724],
+];
+/** Outside of the marred pot, before it slumps. */
+const MARRED: Array<[number, number]> = [
+  [0, 0], [0.058, 0], [0.07, 0.012], [0.079, 0.05], [0.078, 0.1], [0.07, 0.135], [0.073, 0.152],
+];
+const STORE_AT = new THREE.Vector3(0.3, POT_BASE.h, -0.02);
+const MARRED_AT = new THREE.Vector3(-0.405, POT_BASE.h, 0.155);
+/** The jar's handles sit on a line turned this far from the x axis, so neither points at the wheel or the viewer. */
+const HANDLE_TURN = 0.95;
+
+interface Pot {
+  geo: THREE.BufferGeometry;
+  /** The outside profile as sampled, from the foot to the rim. */
+  outside: THREE.Vector2[];
+  /** Texture V at height y on the outside, and at the inner edge of the rim (when V runs 0 to 1 over the pot). */
+  vAt: (y: number) => number;
+  vRim: number;
+}
+
+/** Radius of a sampled outside profile at height y. */
+function profileRadius(pts: THREE.Vector2[], y: number): number {
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1];
+    const b = pts[k];
+    if (b.y >= y && b.y > a.y) return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+  }
+  return pts[pts.length - 1].x;
+}
+
+/**
+ * A thrown pot: the outline smoothed and sampled, ridged with throwing rings of height `ridge`, over a rounded rim
+ * of thickness `wall` and down the inside to a floor at `floorY`. The inside is shaded darker the deeper it goes.
+ * V runs over the surface: in metres times `perMetre`, or from 0 to 1 when `perMetre` is 0.
+ */
+function potGeometry(outline: Array<[number, number]>, wall: number, floorY: number, ridge: number, perMetre: number): Pot {
+  const top = outline[outline.length - 1][1];
+  const rimR = outline[outline.length - 1][0];
+  const outside = new THREE.SplineCurve(outline.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(260);
+  outside[0].set(0, 0);
+  for (const p of outside) {
+    p.y = Math.max(0, p.y);
+    if (p.x > 0.02) p.x += ridge * Math.sin((p.y / 0.024) * Math.PI * 2) * smooth(0.03, 0.09, p.y) * (1 - smooth(top - 0.07, top - 0.02, p.y));
+  }
+  const rim = [0.2, 0.4, 0.6, 0.8, 1].map((t) => {
+    const a = Math.PI * t;
+    return new THREE.Vector2(rimR - wall / 2 + (wall / 2) * Math.cos(a), top + (wall / 2) * Math.sin(a));
+  });
+  const inside = outside
+    .filter((p) => p.y > floorY && p.y < top)
+    .reverse()
+    .map((p) => new THREE.Vector2(Math.max(0.002, p.x - wall), p.y));
+  const profile = [...outside, ...rim, ...inside, new THREE.Vector2(0, floorY)];
+  const rimEnd = outside.length + rim.length - 1;
+
+  const along: number[] = [0];
+  for (let j = 1; j < profile.length; j++) along.push(along[j - 1] + profile[j].distanceTo(profile[j - 1]));
+  const total = along[along.length - 1];
+  const v = (s: number) => (perMetre ? s * perMetre : s / total);
+
+  const geo = new THREE.LatheGeometry(profile, POT_SEGMENTS);
+  const uv = geo.attributes.uv;
+  const col: number[] = [];
+  const n = profile.length;
+  for (let i = 0; i <= POT_SEGMENTS; i++) {
+    for (let j = 0; j < n; j++) {
+      uv.setY(i * n + j, v(along[j]));
+      const depth = j <= rimEnd ? 0 : (along[j] - along[rimEnd]) / (total - along[rimEnd]);
+      const s = j <= rimEnd ? 1 : 0.72 - 0.5 * Math.sqrt(depth);
+      col.push(s, s, s);
+    }
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+
+  const vAt = (y: number) => {
+    for (let k = 1; k < outside.length; k++) {
+      if (outside[k].y >= y && outside[k].y > outside[k - 1].y) {
+        const f = (y - outside[k - 1].y) / (outside[k].y - outside[k - 1].y);
+        return v(along[k - 1] + f * (along[k] - along[k - 1]));
+      }
+    }
+    return v(along[outside.length - 1]);
+  };
+  return { geo, outside, vAt, vRim: v(along[rimEnd]) };
+}
+
+/** Pushes a pot in on one side, wrinkles it and slumps its top over: the vessel "marred in the hand of the potter". */
+function marGeometry(geo: THREE.BufferGeometry, height: number) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const t = Math.min(1, y / height);
+    const phi = Math.atan2(z, x);
+    const dent = 1 - 0.4 * t * Math.pow(Math.max(0, Math.cos(phi - 0.6)), 2);
+    const wrinkle = 1 + t * (0.07 * Math.sin(5 * phi + 1.3) + 0.03 * Math.sin(9 * phi + 0.4));
+    x *= dent * wrinkle;
+    z *= dent * wrinkle;
+    y -= height * 0.34 * t * t * (0.55 + 0.45 * Math.sin(2 * phi + 0.4));
+    x += 0.045 * t * t;
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+}
+
+/** One loop handle, from the shoulder of the storage jar down to its side, turned `turn` about the jar's axis. */
+function handleGeometry(outside: THREE.Vector2[], turn: number): THREE.BufferGeometry {
+  const R = (y: number) => profileRadius(outside, y);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(R(0.53) - 0.006, 0.53, 0),
+    new THREE.Vector3(R(0.53) + 0.026, 0.545, 0),
+    new THREE.Vector3(R(0.49) + 0.05, 0.51, 0),
+    new THREE.Vector3(R(0.45) + 0.044, 0.46, 0),
+    new THREE.Vector3(R(0.43) + 0.012, 0.432, 0),
+    new THREE.Vector3(R(0.425) - 0.006, 0.425, 0),
+  ], false, 'centripetal');
+  const g = taperedTube(curve, 56, 12, (t) => 0.0115 + 0.0045 * Math.pow(1 - Math.sin(Math.PI * t), 2));
+  g.rotateY(-turn);
+  return g;
+}
+
+/** A potter's rib: the flat kidney-shaped wooden tool for smoothing the wall, lying on the base. */
+function ribGeometry(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-0.046, 0);
+  s.quadraticCurveTo(-0.046, 0.03, 0, 0.027);
+  s.quadraticCurveTo(0.046, 0.03, 0.046, 0);
+  s.quadraticCurveTo(0.046, -0.02, 0, -0.011);
+  s.quadraticCurveTo(-0.046, -0.02, -0.046, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0015, bevelSegments: 2, curveSegments: 16 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0.0012, 0);
+  return g;
+}
+
+export function PottersVessel() {
+  const parts = useMemo(() => {
+    const jug = potGeometry(JUG, 0.01, 0.34, 0.0006, 2);
+    const store = potGeometry(STORE, 0.012, 0.6, 0, 0);
+    const marred = potGeometry(MARRED, 0.009, 0.012, 0.0012, 2);
+    marGeometry(marred.geo, 0.152);
+
+    const wetMap = clayTexture('wet-clay', '#6a3b25', ['#4e2c1a', '#7e4c32', '#5c321f', '#8a5a40'], 90);
+    wetMap.repeat.set(3, 1);
+    const wet = new THREE.MeshPhysicalMaterial({
+      map: wetMap, bumpMap: wetMap, bumpScale: 0.4, vertexColors: true, roughness: 0.36, clearcoat: 0.4, clearcoatRoughness: 0.3,
+      side: THREE.DoubleSide,
+    });
+    // The slip lies flat, where a clear coat would catch the whole sky, so it is only damp.
+    const slipMat = new THREE.MeshStandardMaterial({ map: wetMap, color: '#7c5c4c', roughness: 0.82 });
+
+    // Red slip painted on the fired jar: two lines and a wave on the shoulder, and the lip dipped.
+    const firedMap = clayTexture('terracotta', '#b66a40', ['#9c5432', '#c98458', '#a85e38', '#d29670'], 8, (ctx, W, H) => {
+      const y = (v: number) => (1 - v) * H;
+      const px = (metres: number) => (metres / 0.9) * H;
+      ctx.fillStyle = 'rgba(122, 44, 24, 0.88)';
+      ctx.strokeStyle = 'rgba(122, 44, 24, 0.88)';
+      for (const h of [0.468, 0.497]) ctx.fillRect(0, y(store.vAt(h)) - px(0.0035), W, px(0.007));
+      ctx.fillRect(0, y(store.vRim), W, y(store.vAt(0.7)) - y(store.vRim));
+      ctx.lineWidth = px(0.005);
+      for (const dx of [0, W]) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 4) {
+          const yy = y(store.vAt(0.432)) + px(0.011) * Math.sin((2 * Math.PI * 6 * x) / W);
+          if (x === 0) ctx.moveTo(x - dx, yy);
+          else ctx.lineTo(x - dx, yy);
+        }
+        ctx.stroke();
+      }
+    });
+    firedMap.repeat.set(2, 1);
+    const fired = new THREE.MeshStandardMaterial({ map: firedMap, bumpMap: firedMap, bumpScale: 0.35, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+    const plainMap = clayTexture('terracotta-plain', '#b66a40', ['#9c5432', '#c98458', '#a85e38'], 0);
+    const firedPlain = new THREE.MeshStandardMaterial({ map: plainMap, bumpMap: plainMap, bumpScale: 0.35, roughness: 0.74 });
+    const handles = mergeGeometries([handleGeometry(store.outside, HANDLE_TURN), handleGeometry(store.outside, HANDLE_TURN + Math.PI)])!;
+
+    const basaltMap = clayTexture('basalt', '#43403c', ['#2a2826', '#5a5652', '#4c4540'], 0);
+    const basalt = new THREE.MeshStandardMaterial({ map: basaltMap, bumpMap: basaltMap, bumpScale: 1.2, roughness: 0.88 });
+    const stoneMap = clayTexture('limestone', '#a8977a', ['#93805f', '#bcae92', '#8a7a60'], 0);
+    const limestone = new THREE.MeshStandardMaterial({ map: stoneMap, bumpMap: stoneMap, bumpScale: 0.8, roughness: 0.9 });
+    const grain = woodGrain();
+    const wood = new THREE.MeshStandardMaterial({ map: grain, color: '#a8754c', roughness: 0.6 });
+
+    const pivot = lathe([
+      [0.001, 0], [0.118, 0], [0.124, 0.012], [0.119, 0.05], [0.1, 0.064], [0.05, 0.07], [0.001, WHEEL.pivotH],
+    ], 48);
+    const wheel = new THREE.CylinderGeometry(WHEEL.r, WHEEL.r - 0.008, WHEEL.h, 96);
+    // A wet skin of slip on the wheel around the jug's foot, with a ragged edge.
+    const slip = new THREE.CircleGeometry(0.165, 96);
+    const sp = slip.attributes.position;
+    for (let i = 1; i < sp.count; i++) {
+      const a = Math.atan2(sp.getY(i), sp.getX(i));
+      const k = 1 + 0.07 * Math.sin(3 * a + 0.5) + 0.04 * Math.sin(8 * a + 1.7);
+      sp.setXY(i, sp.getX(i) * k, sp.getY(i) * k);
+    }
+    slip.rotateX(-Math.PI / 2);
+    const rib = ribGeometry();
+    return {
+      jug: jug.geo, store: store.geo, marred: marred.geo, handles, pivot, wheel, slip, rib,
+      wetMap, wet, slipMat, firedMap, fired, plainMap, firedPlain, basaltMap, basalt, stoneMap, limestone, grain, wood,
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const p = parts;
+      [p.jug, p.store, p.marred, p.handles, p.pivot, p.wheel, p.slip, p.rib].forEach((g) => g.dispose());
+      [p.wet, p.slipMat, p.fired, p.firedPlain, p.basalt, p.limestone, p.wood].forEach((m) => m.dispose());
+      [p.wetMap, p.firedMap, p.plainMap, p.basaltMap, p.stoneMap, p.grain].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+
+  const B = POT_BASE;
+  return (
+    <group>
+      <RoundedBox args={[B.w, B.h, B.d]} radius={0.014} smoothness={3} position={[0, B.h / 2, 0]} material={parts.limestone} castShadow receiveShadow />
+      <group position={[WHEEL.x, B.h, WHEEL.z]}>
+        <mesh geometry={parts.pivot} material={parts.basalt} castShadow receiveShadow />
+        <mesh geometry={parts.wheel} material={parts.wood} position={[0, WHEEL.pivotH + WHEEL.h / 2, 0]} castShadow receiveShadow />
+      </group>
+      <mesh geometry={parts.slip} material={parts.slipMat} position={[WHEEL.x, WHEEL_TOP + 0.0012, WHEEL.z]} receiveShadow />
+      <mesh geometry={parts.jug} material={parts.wet} position={[WHEEL.x, WHEEL_TOP, WHEEL.z]} castShadow receiveShadow />
+      <mesh geometry={parts.marred} material={parts.wet} position={MARRED_AT} rotation={[0, Math.PI / 2 + 0.35, 0]} castShadow receiveShadow />
+      <group position={STORE_AT}>
+        <mesh geometry={parts.store} material={parts.fired} castShadow receiveShadow />
+        <mesh geometry={parts.handles} material={parts.firedPlain} castShadow receiveShadow />
+      </group>
+      <mesh geometry={parts.rib} material={parts.wood} position={[0.075, B.h, 0.195]} rotation={[0, 0.45, 0]} castShadow receiveShadow />
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -1869,6 +2123,7 @@ const MODELS: Record<string, ComponentType> = {
   scroll: Scroll,
   censer: Censer,
   anchor: Anchor,
+  vessel: PottersVessel,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

@@ -8,6 +8,7 @@ import { JUNE_DAYS, JUNE_VERSES } from './june';
 import { JULY_DAYS, JULY_VERSES } from './july';
 import { AUGUST_DAYS, AUGUST_VERSES } from './august';
 import { SEPTEMBER_DAYS, SEPTEMBER_VERSES } from './september';
+import { OCTOBER_DAYS, OCTOBER_VERSES } from './october';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -113,6 +114,8 @@ export const MONTHS: MonthPlan[] = [
     theme: 'Wisdom and the prophets',
     readings: [r('ECC', 1, 12), r('SNG', 1, 8), r('SIR', 1, 51), r('ISA', 1, 66), r('JER', 1, 52)],
     artifactId: 'vessel',
+    days: OCTOBER_DAYS,
+    memoryVerses: OCTOBER_VERSES,
   },
   {
     month: 11,

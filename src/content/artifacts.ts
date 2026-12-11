@@ -87,9 +87,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'vessel',
     month: 10,
     name: "The Potter's Vessel",
-    description: '"As the clay in the potter\'s hand, so are you in my hand."',
-    refs: ['JER 18:1-6'],
-    modeled: false,
+    description:
+      'Jeremiah was sent down to the potter\'s house, and there the potter was "making something on the wheels." "When the vessel that he made of the clay was marred in the hand of the potter, he made it again another vessel, as seemed good to the potter to make it." Then the word of the LORD came: "Behold, as the clay in the potter\'s hand, so are you in my hand." Isaiah turns the picture into a prayer: "We are the clay and you our potter. We all are the work of your hand." Paul adds that God keeps his treasure "in clay vessels, that the exceeding greatness of the power may be of God and not from ourselves." Here a jug still wet from the wheel stands beside the pot that was marred, and a fired storage jar shows what clay becomes in patient hands.',
+    refs: ['JER 18:1-6', 'ISA 64:8', '2CO 4:7'],
+    modeled: true,
   },
   {
     id: 'plumbline',
