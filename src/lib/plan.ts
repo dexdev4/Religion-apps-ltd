@@ -142,8 +142,29 @@ export function allQuestions(): Map<string, QuestionInfo> {
   return questionIndex;
 }
 
-export function monthQuestions(month: number): Question[] {
-  return (getMonth(month).days ?? []).flatMap((d) => d.questions);
+/** Whether a reader with this canon sees the question. Questions on Catholic-only books are theirs alone. */
+export function questionVisible(q: Question, canon: Canon): boolean {
+  return q.canon !== 'catholic' || canon === 'catholic';
+}
+
+/** A day's questions for one reader. */
+export function dayQuestions(plan: DayPlan, canon: Canon): Question[] {
+  return plan.questions.filter((q) => questionVisible(q, canon));
+}
+
+/** The summary paragraphs for one reader, with the Catholic-only reading's paragraph where it applies. */
+export function daySummary(plan: DayPlan, canon: Canon): string[] {
+  return canon === 'catholic' && plan.catholicSummary ? [...plan.summary, ...plan.catholicSummary] : plan.summary;
+}
+
+/** Ids of questions this reader never sees, to keep them out of reviews. */
+export function hiddenQuestionIds(canon: Canon): Set<string> {
+  return new Set([...allQuestions().values()].filter((i) => !questionVisible(i.question, canon)).map((i) => i.question.id));
+}
+
+export function monthQuestions(month: number, canon?: Canon): Question[] {
+  const all = (getMonth(month).days ?? []).flatMap((d) => d.questions);
+  return canon ? all.filter((q) => questionVisible(q, canon)) : all;
 }
 
 export function allMemoryVerses(): MemoryVerse[] {

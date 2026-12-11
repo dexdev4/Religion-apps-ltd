@@ -290,6 +290,37 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 
+// 10. June: a Tobit day for Catholic and Protestant readers, the royal crown, and Tobit 12 in the reader.
+{
+  const reviews = {
+    '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+    '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+    '2027-03': { best: 71, tier: 'bronze', takenOn: '2027-03-30', attempts: 1 },
+    '2027-04': { best: 100, tier: 'gold', takenOn: '2027-04-29', attempts: 1 },
+    '2027-05': { best: 90, tier: 'gold', takenOn: '2027-05-30', attempts: 1 },
+    '2027-06': { best: 93, tier: 'gold', takenOn: '2027-06-29', attempts: 1 },
+  };
+  const page = await newPage({ state: { ...base, reviews, settings: settings({ dateOverride: '2027-06-08' }) } });
+  await go(page, '/');
+  await shot(page, '45-today-june-catholic', true);
+  await go(page, '/session/2027-06-08');
+  await shot(page, '46-session-june-catholic', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '48-collection-six-earned', true);
+  await go(page, '/collection/6');
+  await page.waitForTimeout(2500);
+  await shot(page, '49-collection-crown');
+  await go(page, '/read/TOB/12');
+  await shot(page, '50-reader-tobit-12');
+  await page.context().close();
+
+  const protestant = await newPage({ state: { ...base, reviews, settings: settings({ canon: 'protestant', dateOverride: '2027-06-08' }) } });
+  await go(protestant, '/session/2027-06-08');
+  await shot(protestant, '47-session-june-protestant', true);
+  await protestant.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 

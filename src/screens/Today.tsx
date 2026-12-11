@@ -7,7 +7,8 @@ import { diffDays, formatLong, formatShort, monthName, parts, type DayKey } from
 import { featuredDay, focusFor } from '../lib/focus';
 import { isDue } from '../lib/memory';
 import {
-  LAUNCH, allMemoryVerses, dayPlanFor, dayState, formatReadings, isRestDay, planDays, readingsFor, reviewOpen,
+  LAUNCH, allMemoryVerses, dayPlanFor, dayState, formatReadings, hiddenQuestionIds, isRestDay, planDays, readingsFor,
+  reviewOpen,
 } from '../lib/plan';
 import { dueCards } from '../lib/srs';
 import { useStore, useToday } from '../lib/store';
@@ -26,7 +27,7 @@ export default function Today() {
 
   const focus = focusFor(today, settings.preview);
   const streak = currentStreak(new Set(Object.keys(activity)), today, isRestDay);
-  const dueQuestions = dueCards(cards, today, 99).length;
+  const dueQuestions = dueCards(cards, today, 99, hiddenQuestionIds(settings.canon)).length;
   const dueVerses = Object.values(memory).filter((m) => isDue(m, today)).length;
 
   const header = (

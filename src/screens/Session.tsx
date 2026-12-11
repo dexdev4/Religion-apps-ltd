@@ -10,8 +10,8 @@ import { addDays, formatLong, formatShort, monthName, parts } from '../lib/dates
 import { useSpeech, useVerseText } from '../lib/hooks';
 import { isDue } from '../lib/memory';
 import {
-  allQuestions, canOpenDay, dayPlanFor, dayState, formatReading, isRestDay, memoryVerseById, memoryVerseForDay,
-  readingsFor,
+  allQuestions, canOpenDay, dayPlanFor, dayQuestions, daySummary, dayState, formatReading, hiddenQuestionIds, isRestDay,
+  memoryVerseById, memoryVerseForDay, readingsFor,
 } from '../lib/plan';
 import { dueCards } from '../lib/srs';
 import { useStore, useToday } from '../lib/store';
@@ -89,8 +89,8 @@ function SessionFlow({ date }: { date: string }) {
   // Fix the session's contents when it opens, so they don't shift as answers are saved.
   const [quiz] = useState<QuizItem[]>(() => {
     const { cards } = useStore.getState();
-    const own = plan.questions.map((q) => ({ q, review: false }));
-    const exclude = new Set(plan.questions.map((q) => q.id));
+    const own = dayQuestions(plan, canon).map((q) => ({ q, review: false }));
+    const exclude = new Set([...plan.questions.map((q) => q.id), ...hiddenQuestionIds(canon)]);
     const reviews = dueCards(cards, today, REVIEWS_PER_SESSION, exclude)
       .map((id) => allQuestions().get(id))
       .filter((x): x is NonNullable<typeof x> => !!x)
@@ -163,7 +163,7 @@ function SessionFlow({ date }: { date: string }) {
             ))}
           </div>
           <div className="reading">
-            {plan.summary.map((p, i) => (
+            {daySummary(plan, canon).map((p, i) => (
               <p key={i}>{p}</p>
             ))}
           </div>

@@ -17,6 +17,7 @@ export default function Review() {
   const navigate = useNavigate();
   const today = useToday();
   const preview = useStore((s) => s.settings.preview);
+  const canon = useStore((s) => s.settings.canon);
   const reviews = useStore((s) => s.reviews);
   const recordReview = useStore((s) => s.recordReview);
   const answerQuestion = useStore((s) => s.answerQuestion);
@@ -27,7 +28,7 @@ export default function Review() {
   const prev = reviews[ym];
 
   const [phase, setPhase] = useState<'intro' | 'quiz' | 'result'>('intro');
-  const [questions, setQuestions] = useState(() => shuffled(monthQuestions(month), `${ym}-${Date.now()}`).slice(0, COUNT));
+  const [questions, setQuestions] = useState(() => shuffled(monthQuestions(month, canon), `${ym}-${Date.now()}`).slice(0, COUNT));
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
 

@@ -51,9 +51,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'crown',
     month: 6,
     name: 'Royal Crown',
-    description: 'The crown placed on the young King Joash, saved from Athaliah and crowned in the temple.',
-    refs: ['2KI 11:12', '2CH 23:11'],
-    modeled: false,
+    description:
+      'When Queen Athaliah "destroyed all the royal offspring," one baby was saved. Joash was hidden "in the LORD\'s house six years," and David\'s line, which God had promised would last, came down to one small boy. In the seventh year the priest Jehoiada "brought out the king\'s son, and put the crown on him, and gave him the covenant." The people "clapped their hands, and said, \'Long live the king!\'" God\'s promise had looked fragile, but it did not fail.',
+    refs: ['2KI 11:1-12', '2CH 23:11', '2SA 7:16'],
+    modeled: true,
   },
   {
     id: 'scroll',

@@ -848,6 +848,325 @@ export function Harp() {
   );
 }
 
+// ---------- Royal crown ----------
+// 2 Kings 11:12: "he brought out the king's son, and put the crown on him, and gave him the
+// covenant". A gold circlet with alternating tall and short points and a rolled edge, a beaded
+// border, carnelian and lapis stones in gold settings, and rosettes, an emblem stamped on royal
+// jar handles in Judah's later monarchy. It rests on a purple cushion with gold piping and tassels.
+
+const CROWN = { r: 0.2, t: 0.011, band: 0.115, tall: 0.31, short: 0.235, flare: 0.024, points: 12 };
+const CROWN_SEG = (Math.PI * 2) / CROWN.points;
+const CUSHION = { w: 0.72, d: 0.55, seam: 0.052, edge: 0.013, puff: 0.12 };
+
+/** Height of the crown's top edge at angle theta; theta 0 faces the viewer, at a tall point. */
+function crownTop(theta: number): number {
+  const TAU = Math.PI * 2;
+  const a = (((theta + CROWN_SEG / 2) % TAU) + TAU) % TAU;
+  const k = Math.floor(a / CROWN_SEG);
+  const c = Math.abs(a / CROWN_SEG - k - 0.5) * 2;
+  const peak = k % 2 === 0 ? CROWN.tall : CROWN.short;
+  return CROWN.band + (peak - CROWN.band) * Math.pow(1 - c, 1.5);
+}
+
+/** The circlet flares outwards a little towards the top. */
+const crownRadius = (y: number) => CROWN.r + CROWN.flare * Math.pow(Math.max(y, 0) / CROWN.tall, 1.6);
+
+/** How far the crown's face leans out at height y, as an angle. */
+const crownLean = (y: number) => Math.atan((CROWN.flare * 1.6 * Math.pow(Math.max(y, 1e-4) / CROWN.tall, 0.6)) / CROWN.tall);
+
+/** A point at angle theta and height y, `out` beyond the crown's outer face. */
+const crownPoint = (theta: number, y: number, out = 0) => {
+  const r = crownRadius(y) + out;
+  return new THREE.Vector3(Math.sin(theta) * r, y, Math.cos(theta) * r);
+};
+
+/** Where to put something on the crown's face, turned so its +Z faces out from the crown. */
+const onCrown = (theta: number, y: number, out: number) => ({
+  position: crownPoint(theta, y, out),
+  rotation: new THREE.Euler(crownLean(y), theta, 0, 'YXZ'),
+});
+
+/** A surface through rows of points, rows[i][j], with its faces turned towards `outward`. */
+function sheet(rows: THREE.Vector3[][], uvs: (p: THREE.Vector3, i: number) => [number, number], outward: (p: THREE.Vector3) => THREE.Vector3) {
+  const n = rows.length;
+  const m = rows[0].length;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  rows.forEach((row, i) => row.forEach((p) => { pos.push(p.x, p.y, p.z); uv.push(...uvs(p, i)); }));
+  const i0 = n >> 1;
+  const j0 = (m - 1) >> 1;
+  const a = rows[i0][j0];
+  const normal = new THREE.Vector3().crossVectors(rows[i0 + 1][j0].clone().sub(a), rows[i0][j0 + 1].clone().sub(a));
+  const flip = normal.dot(outward(a)) < 0;
+  const idx: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < m - 1; j++) {
+      const p = i * m + j;
+      const q = (i + 1) * m + j;
+      if (flip) idx.push(p, p + 1, q, q, p + 1, q + 1);
+      else idx.push(p, q, p + 1, q, q + 1, p + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const CROWN_N = CROWN.points * 48;
+
+function crownGeometry(): THREE.BufferGeometry {
+  const M = 18;
+  // Start at the back, so the seam where the band closes is out of sight.
+  const thetas = Array.from({ length: CROWN_N + 1 }, (_, i) => Math.PI + (i / CROWN_N) * Math.PI * 2);
+  const face = (out: number) => thetas.map((th) => {
+    const h = crownTop(th);
+    return Array.from({ length: M + 1 }, (_, j) => crownPoint(th, (j / M) * h, out));
+  });
+  const uvs = (p: THREE.Vector3, i: number): [number, number] => [(i / CROWN_N) * 8, p.y * 3];
+  const radial = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, p.z).normalize();
+  return mergeGeometries([
+    sheet(face(0), uvs, radial),
+    sheet(face(-CROWN.t), uvs, (p) => radial(p).negate()),
+    sheet(thetas.map((th) => [crownPoint(th, crownTop(th)), crownPoint(th, crownTop(th), -CROWN.t)]), uvs, () => UP),
+    sheet(thetas.map((th) => [crownPoint(th, 0), crownPoint(th, 0, -CROWN.t)]), uvs, () => UP.clone().negate()),
+  ])!;
+}
+
+/** A rolled edge along the top of the points. */
+function crownEdgeGeometry(): THREE.BufferGeometry {
+  const pts = Array.from({ length: CROWN_N }, (_, i) => {
+    const th = (i / CROWN_N) * Math.PI * 2;
+    return crownPoint(th, crownTop(th) - 0.002, -CROWN.t / 2);
+  });
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), CROWN_N * 2, 0.0072, 8, true);
+}
+
+/** An eight-petalled rosette, facing +Z. */
+function rosetteGeometry(radius: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const K = 128;
+  for (let i = 0; i <= K; i++) {
+    const a = (i / K) * Math.PI * 2;
+    const r = radius * (0.58 + 0.42 * Math.pow(Math.abs(Math.cos(a * 4)), 0.7));
+    if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return new THREE.ExtrudeGeometry(shape, {
+    depth: 0.003, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0016, bevelSegments: 2, curveSegments: 1,
+  });
+}
+
+/** The cushion's natural height at (x, z), before the crown presses into it. */
+function cushionTop(x: number, z: number): number {
+  const puff = Math.sqrt(Math.max(0, Math.cos((Math.PI * x) / CUSHION.w) * Math.cos((Math.PI * z) / CUSHION.d)));
+  return CUSHION.seam + CUSHION.edge + CUSHION.puff * puff;
+}
+
+function cushionBottom(x: number, z: number): number {
+  const puff = Math.sqrt(Math.max(0, Math.cos((Math.PI * x) / CUSHION.w) * Math.cos((Math.PI * z) / CUSHION.d)));
+  return (CUSHION.seam - CUSHION.edge) * (1 - Math.pow(puff, 0.3));
+}
+
+/** The level the crown's rim presses the cushion down to: a little below its lowest point under the rim. */
+function cushionSeat(): number {
+  let low = Infinity;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    low = Math.min(low, cushionTop(Math.sin(a) * CROWN.r, Math.cos(a) * CROWN.r));
+  }
+  return low - 0.012;
+}
+
+/** The cushion's top with the crown resting in it: flat under the rim, domed inside it. */
+function seatedTop(x: number, z: number, level: number): number {
+  const natural = cushionTop(x, z);
+  const r = Math.hypot(x, z);
+  const ring = CROWN.r + 0.004;
+  const pressed = r <= ring
+    ? level + 0.04 * Math.max(0, 1 - (r / ring) ** 2)
+    : level + (natural - level) * smooth(ring, ring + 0.09, r);
+  return Math.min(natural, pressed);
+}
+
+function cushionGeometry(level: number): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(2, 2, 2, 48, 2, 40);
+  const pos = geo.attributes.position;
+  // Crowd the vertices towards the edges, where the cushion curves fastest.
+  const crowd = (s: number) => Math.sign(s) * (1 - (1 - Math.abs(s)) ** 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = (crowd(pos.getX(i)) * CUSHION.w) / 2;
+    const z = (crowd(pos.getZ(i)) * CUSHION.d) / 2;
+    const top = seatedTop(x, z, level);
+    const bottom = cushionBottom(x, z);
+    pos.setXYZ(i, x, bottom + ((top - bottom) * (pos.getY(i) + 1)) / 2, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Gold piping along the cushion's seam, with slightly rounded corners. */
+function pipingGeometry(): THREE.BufferGeometry {
+  const hw = CUSHION.w / 2;
+  const hd = CUSHION.d / 2;
+  const corners = [new THREE.Vector3(hw, CUSHION.seam, hd), new THREE.Vector3(-hw, CUSHION.seam, hd),
+    new THREE.Vector3(-hw, CUSHION.seam, -hd), new THREE.Vector3(hw, CUSHION.seam, -hd)];
+  const pts: THREE.Vector3[] = [];
+  corners.forEach((a, k) => {
+    // Each edge, stopping just short of the corners so the curve rounds them tightly.
+    const b = corners[(k + 1) % 4];
+    const dir = b.clone().sub(a).normalize();
+    const from = a.clone().addScaledVector(dir, 0.012);
+    const to = b.clone().addScaledVector(dir, -0.012);
+    for (let s = 0; s <= 10; s++) pts.push(from.clone().lerp(to, s / 10));
+  });
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 200, 0.0095, 8, true);
+}
+
+/** A tassel hanging along -Y from its knot: a bound head and a fluted skirt of threads. */
+function tasselGeometry(): THREE.BufferGeometry {
+  const geo = lathe([
+    [0.001, 0.012], [0.009, 0.01], [0.013, 0.002], [0.01, -0.008], [0.008, -0.012], [0.012, -0.016],
+    [0.014, -0.024], [0.016, -0.034], [0.018, -0.042], [0.016, -0.046], [0.001, -0.047],
+  ], 32);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y > -0.016) continue;
+    const a = Math.atan2(pos.getZ(i), pos.getX(i));
+    const f = 1 + 0.09 * Math.sin(a * 22);
+    pos.setXYZ(i, pos.getX(i) * f, y, pos.getZ(i) * f);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function Crown() {
+  const parts = useMemo(() => {
+    const bump = hammered();
+    const gold = new THREE.MeshStandardMaterial({ color: '#e7b04a', metalness: 1, roughness: 0.24, bumpMap: bump, bumpScale: 0.5 });
+    const velvet = new THREE.MeshPhysicalMaterial({
+      color: '#381241', roughness: 0.85, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#9c6fb4'),
+    });
+    const thread = new THREE.MeshStandardMaterial({ color: '#c99a3e', metalness: 0.6, roughness: 0.48 });
+    const carnelian = new THREE.MeshPhysicalMaterial({ color: '#a8261c', roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04 });
+    const lapis = new THREE.MeshPhysicalMaterial({ color: '#21408f', roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+    const pearl = new THREE.MeshPhysicalMaterial({
+      color: '#f1e8d8', roughness: 0.3, clearcoat: 0.6, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'),
+    });
+
+    const level = cushionSeat();
+    const band = crownGeometry();
+    const edge = crownEdgeGeometry();
+    const rim = new THREE.TorusGeometry(crownRadius(0.009) - CROWN.t / 2, 0.0105, 12, 120);
+    rim.rotateX(Math.PI / 2);
+    rim.translate(0, 0.009, 0);
+    const wire = new THREE.TorusGeometry(crownRadius(0.028) + 0.001, 0.0035, 8, 120);
+    wire.rotateX(Math.PI / 2);
+    wire.translate(0, 0.028, 0);
+    // A row of beads along the top of the band, below the points.
+    const beadY = CROWN.band - 0.016;
+    const beads = mergeGeometries(Array.from({ length: 120 }, (_, i) => {
+      const th = (i / 120) * Math.PI * 2;
+      const g = new THREE.SphereGeometry(0.0062, 8, 6);
+      const p = crownPoint(th, beadY, 0.002);
+      g.translate(p.x, p.y, p.z);
+      return g;
+    }))!;
+    const rosette = rosetteGeometry(0.024);
+    const boss = new THREE.SphereGeometry(0.0075, 16, 10);
+    boss.scale(1, 1, 0.7);
+    const gem = new THREE.SphereGeometry(1, 24, 16);
+    const setting = new THREE.TorusGeometry(1, 0.15, 8, 40);
+    // A teardrop stone for the tall points, pointing up, flattened to a cabochon.
+    const drop = lathe([[0.001, -1], [0.55, -0.85], [0.92, -0.42], [0.9, 0.05], [0.6, 0.5], [0.25, 0.85], [0.001, 1]], 32);
+    drop.scale(0.016, 0.026, 0.009);
+    const tip = new THREE.SphereGeometry(0.0095, 16, 12);
+    const cushion = cushionGeometry(level);
+    const piping = pipingGeometry();
+    const tassel = tasselGeometry();
+
+    const tall = Array.from({ length: CROWN.points / 2 }, (_, k) => k * CROWN_SEG * 2);
+    const short = tall.map((th) => th + CROWN_SEG);
+    const tassels = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => {
+      // Each tassel hangs from its corner, splaying a little outwards to rest on the plinth.
+      const dir = new THREE.Vector3(sx * 0.42, -0.9, sz * 0.12).normalize();
+      return {
+        position: new THREE.Vector3(sx * (CUSHION.w / 2 + 0.008), CUSHION.seam, sz * (CUSHION.d / 2 - 0.004)),
+        quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir),
+      };
+    }));
+    return {
+      bump, gold, velvet, thread, carnelian, lapis, pearl, level,
+      band, edge, rim, wire, beads, rosette, boss, gem, setting, drop, tip, cushion, piping, tassel,
+      tall, short, tassels,
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      [parts.band, parts.edge, parts.rim, parts.wire, parts.beads, parts.rosette, parts.boss, parts.gem, parts.setting,
+        parts.drop, parts.tip, parts.cushion, parts.piping, parts.tassel].forEach((g) => g.dispose());
+      [parts.gold, parts.velvet, parts.thread, parts.carnelian, parts.lapis, parts.pearl].forEach((m) => m.dispose());
+      parts.bump.dispose();
+    },
+    [parts],
+  );
+  const bandMid = 0.062;
+  return (
+    <group>
+      <mesh geometry={parts.cushion} material={parts.velvet} castShadow receiveShadow />
+      <mesh geometry={parts.piping} material={parts.thread} castShadow />
+      {parts.tassels.map((t, i) => (
+        <mesh key={`t${i}`} geometry={parts.tassel} material={parts.thread} position={t.position} quaternion={t.quaternion} castShadow />
+      ))}
+      <group position={[0, parts.level - 0.001, 0]}>
+        <mesh geometry={parts.band} material={parts.gold} castShadow receiveShadow />
+        <mesh geometry={parts.edge} material={parts.gold} castShadow />
+        <mesh geometry={parts.rim} material={parts.gold} castShadow />
+        <mesh geometry={parts.wire} material={parts.gold} />
+        <mesh geometry={parts.beads} material={parts.gold} castShadow />
+        {parts.tall.map((th) => {
+          const stone = onCrown(th, bandMid, 0.001);
+          const drop = onCrown(th, 0.2, 0.002);
+          const top = crownPoint(th, CROWN.tall + 0.007, -CROWN.t / 2);
+          return (
+            <group key={`a${th}`}>
+              <group position={stone.position} rotation={stone.rotation}>
+                <mesh geometry={parts.gem} material={parts.carnelian} scale={[0.019, 0.025, 0.01]} castShadow />
+                <mesh geometry={parts.setting} material={parts.gold} scale={[0.021, 0.027, 0.018]} />
+              </group>
+              <group position={drop.position} rotation={drop.rotation}>
+                <mesh geometry={parts.drop} material={parts.lapis} castShadow />
+              </group>
+              <mesh geometry={parts.tip} material={parts.pearl} position={top} castShadow />
+            </group>
+          );
+        })}
+        {parts.short.map((th) => {
+          const flower = onCrown(th, bandMid, 0.001);
+          const dot = onCrown(th, 0.165, 0.001);
+          const top = crownPoint(th, CROWN.short + 0.007, -CROWN.t / 2);
+          return (
+            <group key={`b${th}`}>
+              <group position={flower.position} rotation={flower.rotation}>
+                <mesh geometry={parts.rosette} material={parts.gold} castShadow />
+                <mesh geometry={parts.boss} material={parts.gold} position={[0, 0, 0.006]} />
+              </group>
+              <group position={dot.position} rotation={dot.rotation}>
+                <mesh geometry={parts.gem} material={parts.carnelian} scale={[0.011, 0.011, 0.007]} />
+                <mesh geometry={parts.setting} material={parts.gold} scale={[0.013, 0.013, 0.014]} />
+              </group>
+              <mesh geometry={parts.tip} material={parts.pearl} position={top} castShadow />
+            </group>
+          );
+        })}
+      </group>
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -895,6 +1214,7 @@ const MODELS: Record<string, ComponentType> = {
   shofar: Shofar,
   alabaster: AlabasterJar,
   harp: Harp,
+  crown: Crown,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

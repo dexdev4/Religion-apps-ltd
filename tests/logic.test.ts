@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { expandRef, formatRef, parseRef, refExists } from '../src/lib/bible';
 import { addDays, diffDays } from '../src/lib/dates';
 import { allowedMistakes, hiddenIndices, memoryLevel, recordRecall, startMemory, tokenize } from '../src/lib/memory';
-import { dayState, isRestDay, planDays, readingsFor, reviewOpen, tierFor } from '../src/lib/plan';
+import { dayQuestions, daySummary, dayState, hiddenQuestionIds, isRestDay, planDays, readingsFor, reviewOpen, tierFor } from '../src/lib/plan';
 import { dueCards, reviewCard } from '../src/lib/srs';
 import { bestStreak, currentStreak } from '../src/lib/streak';
 import { getMonth } from '../src/content/months';
@@ -106,13 +106,13 @@ describe('plan', () => {
     expect(dayState('2027-01-05', '2027-02-20', false, false)).toBe('open');
     expect(dayState('2027-01-05', '2027-03-01', false, false)).toBe('missed');
     expect(dayState('2027-01-05', '2026-12-10', false, true)).toBe('open');
-    expect(dayState('2027-06-05', '2027-06-05', false, false)).toBe('unwritten');
+    expect(dayState('2027-07-05', '2027-07-05', false, false)).toBe('unwritten');
   });
   it('treats 29 February as a rest day and counts only written days', () => {
     expect(dayState('2028-02-29', '2028-02-29', false, false)).toBe('rest');
     expect(isRestDay('2028-02-29')).toBe(true);
     expect(isRestDay('2028-02-28')).toBe(false);
-    expect(isRestDay('2027-06-05')).toBe(false); // not written yet, so not a rest day
+    expect(isRestDay('2027-07-05')).toBe(false); // not written yet, so not a rest day
     expect(planDays(2028, 2)).toHaveLength(28);
     expect(planDays(2027, 1)).toHaveLength(31);
   });
@@ -136,5 +136,18 @@ describe('plan', () => {
     const dag = readingsFor(nov, 'catholic').find((r) => r.book === 'DAG')!;
     expect(dag.to).toBe(14);
     expect(readingsFor(nov, 'protestant').find((r) => r.book === 'DAN')!.to).toBe(12);
+  });
+  it('shows a Tobit day\'s extra reading, paragraph and questions to Catholic readers only', () => {
+    const d = getMonth(6).days!.find((x) => x.day === 8)!;
+    expect(readingsFor(d, 'protestant').map((r) => r.book)).toEqual(['2KI']);
+    expect(readingsFor(d, 'catholic').map((r) => r.book)).toEqual(['2KI', 'TOB']);
+    expect(dayQuestions(d, 'protestant')).toHaveLength(5);
+    expect(dayQuestions(d, 'catholic')).toHaveLength(7);
+    expect(daySummary(d, 'protestant')).toHaveLength(d.summary.length);
+    expect(daySummary(d, 'catholic')).toHaveLength(d.summary.length + 1);
+    const hidden = hiddenQuestionIds('protestant');
+    expect(hidden.has(d.questions[6].id)).toBe(true);
+    expect(hidden.has(d.questions[0].id)).toBe(false);
+    expect(hiddenQuestionIds('catholic').size).toBe(0);
   });
 });

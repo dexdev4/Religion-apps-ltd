@@ -16,6 +16,8 @@ interface QuestionBase {
   explain: string;
   /** Where to read more. */
   ref?: string;
+  /** Set on questions about a book found only in Catholic Bibles, such as Tobit: shown only to those readers. */
+  canon?: 'catholic';
 }
 
 /** Multiple choice. `answer` is the index of the right option. Options are shuffled on screen. */
@@ -63,6 +65,11 @@ export interface DayPlan {
   /** One or two sentences on why this passage matters. */
   keyNote: string;
   questions: Question[];
+  /**
+   * For readers of Catholic Bibles, on days whose reading includes a book only they have:
+   * a paragraph on that reading, shown after the summary. Its questions carry `canon: 'catholic'`.
+   */
+  catholicSummary?: string[];
 }
 
 export interface MemoryVerse {

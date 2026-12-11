@@ -5,7 +5,7 @@ import { ARTIFACTS } from '../src/content/artifacts';
 import { MONTHS } from '../src/content/months';
 import type { Question } from '../src/content/types';
 import { chapterCount, getBook, getText, refExists, setBookLoader } from '../src/lib/bible';
-import { allQuestions } from '../src/lib/plan';
+import { allQuestions, dayQuestions } from '../src/lib/plan';
 
 beforeAll(() => {
   setBookLoader(async (id) => JSON.parse(fs.readFileSync(path.join(__dirname, '../public/bible', `${id}.json`), 'utf8')));
@@ -52,10 +52,14 @@ for (const month of written) {
       expect(days.length).toBeGreaterThanOrEqual(28);
     });
 
-    it('daily readings cover the month\'s chapters in order without gaps', () => {
-      const flat = (list: { book: string; from: number; to: number }[]) =>
-        list.flatMap((r) => Array.from({ length: r.to - r.from + 1 }, (_, i) => `${r.book} ${r.from + i}`));
-      expect(flat(days.flatMap((d) => d.readings))).toEqual(flat(month.readings));
+    it('daily readings cover the month\'s chapters, each book in order without gaps', () => {
+      // Books may run side by side (Tobit alongside 2 Kings), so compare book by book.
+      const byBook = (list: { book: string; from: number; to: number }[]) => {
+        const out: Record<string, number[]> = {};
+        for (const r of list) for (let c = r.from; c <= r.to; c++) (out[r.book] ??= []).push(c);
+        return out;
+      };
+      expect(byBook(days.flatMap((d) => d.readings))).toEqual(byBook(month.readings));
     });
 
     it('every reference exists', () => {
@@ -68,14 +72,28 @@ for (const month of written) {
       }
     });
 
-    it('each day has a title, a 2–3 paragraph summary and 5–7 questions', () => {
+    it('each day has a title, a 2–3 paragraph summary and 5–7 questions in either canon', () => {
       for (const d of days) {
         expect(d.title.length).toBeGreaterThan(3);
         expect(d.summary.length).toBeGreaterThanOrEqual(2);
         expect(d.summary.length).toBeLessThanOrEqual(3);
         expect(d.keyNote.length).toBeGreaterThan(20);
-        expect(d.questions.length).toBeGreaterThanOrEqual(5);
-        expect(d.questions.length).toBeLessThanOrEqual(7);
+        for (const canon of ['catholic', 'protestant'] as const) {
+          const n = dayQuestions(d, canon).length;
+          expect(n, `day ${d.day}, ${canon}`).toBeGreaterThanOrEqual(5);
+          expect(n, `day ${d.day}, ${canon}`).toBeLessThanOrEqual(7);
+        }
+      }
+    });
+
+    it('Catholic-only paragraphs and questions appear exactly on days with a Catholic-only reading', () => {
+      for (const d of days) {
+        const own = d.readings.some((r) => getBook(r.book)?.canon === 'catholic');
+        expect(!!d.catholicSummary, `day ${d.day} catholicSummary`).toBe(own);
+        if (d.catholicSummary) expect(d.catholicSummary.length).toBe(1);
+        expect(d.questions.some((q) => q.canon === 'catholic'), `day ${d.day} Catholic questions`).toBe(own);
+        // Shared content must not lean on the Catholic-only book: its key passage is in both canons.
+        expect(getBook(d.keyPassage.split(' ')[0])?.canon, `day ${d.day} key passage`).toBe('both');
       }
     });
 
