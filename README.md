@@ -12,7 +12,7 @@
 - Streaks (two missed days a month won't break one), a calendar, and progress for the year.
 - Works offline and installs as an app (PWA). There are no accounts: progress stays on the device, with backup and restore in Settings.
 
-**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings) and June (2 Kings to 2 Chronicles, with Tobit and Judith): 181 days, 1,103 questions (1,073 for Protestant readers), 30 memory verses, and six artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp and the Royal Crown. The other six months are planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
+**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith) and July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees): 212 days, 1,310 questions (1,238 for Protestant readers), 36 memory verses, and seven artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown and the Scroll of the Law. The other five months are planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
 
 ## The plan
 
@@ -31,7 +31,7 @@
 | November | Lamentations, Baruch*, Ezekiel, Daniel, the twelve minor prophets |
 | December | Matthew, Mark, Luke (Advent and Christmas) |
 
-\* Catholic Bibles only. On days with one of these readings, Catholic readers get an extra paragraph and two extra questions about it; the shared summary, key passage and memory verses come from books in both Bibles, and lesson questions stay on ground both traditions share.
+\* Catholic Bibles only. On days with one of these readings, Catholic readers get an extra paragraph and two extra questions about it; the shared summary, key passage and memory verses come from books in both Bibles, and lesson questions stay on ground both traditions share. Catholic readers read Esther and Daniel in their longer Greek form; questions on those books quote the Hebrew text both editions share.
 
 ## Bible text
 
@@ -58,7 +58,7 @@ Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). Th
 
 ### Layout
 
-- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `june.ts`, written with the builders in `helpers.ts`), and the artifacts
+- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `july.ts`, written with the builders in `helpers.ts`), and the artifacts
 - `src/lib/`: dates, Bible text access, spaced repetition, memory practice, streaks, plan rules and the store
 - `src/screens/`, `src/components/`: the interface
 - `src/three/`: the collection cabinet and artifact models

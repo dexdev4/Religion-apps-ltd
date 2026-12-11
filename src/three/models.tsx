@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tier } from '../lib/plan';
-import { alabasterTexture, glow, hammered, hornTexture, tabletFace, woodGrain } from './textures';
+import { alabasterTexture, glow, hammered, hornTexture, parchmentTexture, scrollSheet, tabletFace, woodGrain } from './textures';
 
 /** Soft studio lighting from a generated room, so reflections work offline. */
 export function StudioEnvironment({ intensity = 1 }: { intensity?: number }) {
@@ -1167,6 +1167,141 @@ export function Crown() {
   );
 }
 
+// ---------- Scroll of the Law ----------
+// Nehemiah 8:4-5: "Ezra the scribe stood on a pulpit of wood... Ezra opened the book in the
+// sight of all the people." A scroll lies open on a sloping wooden reading desk: two rolls of
+// parchment on turned wooden rollers, and between them a sheet with columns of writing.
+
+const DESK = { half: 0.24, front: 0.3, back: 0.57, inner: 0.55, cheek: 0.04, board: 0.026 };
+const DESK_SLOPE = Math.atan2(DESK.back - DESK.front, DESK.half * 2);
+const DESK_LEN = Math.hypot(DESK.back - DESK.front, DESK.half * 2);
+/** The scroll, in the desk top's own frame: x across, y up the slope, z out of the board. */
+const SCROLL = { h: 0.34, roll: 0.07, x: 0.37, axis: 0.085, plate: 0.085, plateT: 0.014 };
+/** Where the sheet leaves each roll: this far round from straight down, on the inner side. */
+const SHEET_LEAVE = THREE.MathUtils.degToRad(50);
+
+/** One side of the desk: a sloping top edge, with an arch cut from the bottom between its feet. */
+function cheekGeometry(): THREE.ExtrudeGeometry {
+  const s = new THREE.Shape();
+  const f = DESK.half;
+  s.moveTo(f, 0);
+  s.lineTo(f, DESK.front);
+  s.lineTo(-f, DESK.back);
+  s.lineTo(-f, 0);
+  s.lineTo(-0.14, 0);
+  s.bezierCurveTo(-0.14, 0.1, 0.14, 0.1, 0.14, 0);
+  s.lineTo(f, 0);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: DESK.cheek - 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 24 });
+  geo.translate(0, 0, 0.004);
+  geo.rotateY(-Math.PI / 2); // the shape's x runs front to back; it is extruded towards -x
+  return geo;
+}
+
+/** The open sheet between the rolls, and how much of it (0–1 across) lies flat. */
+function scrollSheetGeometry(): { geometry: THREE.BufferGeometry; aspect: number; flatFrom: number } {
+  const edgeX = SCROLL.x - SCROLL.roll * Math.sin(SHEET_LEAVE);
+  const edgeZ = SCROLL.axis - SCROLL.roll * Math.cos(SHEET_LEAVE);
+  const flat = 0.004;
+  const curl = edgeX - 0.11;
+  const lift = (x: number) => {
+    const a = Math.abs(x);
+    if (a <= curl) return flat;
+    const t = (a - curl) / (edgeX - curl);
+    return flat + (edgeZ - flat) * t * t * t;
+  };
+  const NX = 180;
+  const NY = 28;
+  const xs = Array.from({ length: NX + 1 }, (_, i) => -edgeX + (2 * edgeX * i) / NX);
+  // Texture u follows the length along the surface, so the writing isn't stretched in the curls.
+  const along = [0];
+  for (let i = 1; i <= NX; i++) along.push(along[i - 1] + Math.hypot(xs[i] - xs[i - 1], lift(xs[i]) - lift(xs[i - 1])));
+  const total = along[NX];
+  const rows = xs.map((x) => Array.from({ length: NY + 1 }, (_, j) => {
+    const y = -SCROLL.h / 2 + (SCROLL.h * j) / NY;
+    // Parchment never lies perfectly flat: a faint cockle across the sheet.
+    const cockle = Math.abs(x) <= curl ? 0.0012 * Math.sin(y * 38 + x * 9) * Math.sin(x * 21) : 0;
+    return new THREE.Vector3(x, y, lift(x) + cockle);
+  }));
+  const geometry = sheet(rows, (p, i) => [along[i] / total, (p.y + SCROLL.h / 2) / SCROLL.h], () => new THREE.Vector3(0, 0, 1));
+  const flatFrom = along[xs.findIndex((x) => x >= -curl)] / total;
+  return { geometry, aspect: total / SCROLL.h, flatFrom };
+}
+
+export function Scroll() {
+  const parts = useMemo(() => {
+    // Cedar for the desk, with the grain running along the boards and up the sides.
+    const grain = woodGrain();
+    grain.repeat.set(2.5, 1);
+    const across = woodGrain();
+    across.center.set(0.5, 0.5);
+    across.rotation = Math.PI / 2;
+    across.repeat.set(2.5, 1);
+    const wood = new THREE.MeshStandardMaterial({ map: across, color: '#f2cfa0', roughness: 0.55 });
+    const sides = new THREE.MeshStandardMaterial({ map: grain, color: '#f2cfa0', roughness: 0.55 });
+    const dark = new THREE.MeshPhysicalMaterial({ map: grain, color: '#8a5a3a', roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.35 });
+    const { geometry: sheetGeo, aspect, flatFrom } = scrollSheetGeometry();
+    const writing = scrollSheet(aspect, flatFrom + 0.03, 1 - flatFrom - 0.03);
+    const page = new THREE.MeshStandardMaterial({ map: writing, color: '#f4e4c4', roughness: 0.82, side: THREE.DoubleSide });
+    const rollMap = parchmentTexture();
+    const vellum = new THREE.MeshStandardMaterial({ map: rollMap, color: '#ecd8b0', roughness: 0.82 });
+
+    const cheek = cheekGeometry();
+    const roll = new THREE.CylinderGeometry(SCROLL.roll, SCROLL.roll, SCROLL.h, 72, 1, true);
+    const half = SCROLL.plateT / 2;
+    const plate = lathe([
+      [0.001, -half], [SCROLL.plate - 0.008, -half], [SCROLL.plate, -half + 0.004], [SCROLL.plate, half - 0.004],
+      [SCROLL.plate - 0.01, half], [0.05, half + 0.002], [0.026, half + 0.006], [0.001, half + 0.006],
+    ], 64);
+    // A turned handle, from the plate outwards: a collar, a neck and a round knob.
+    const handle = lathe([
+      [0.001, 0], [0.019, 0], [0.019, 0.01], [0.012, 0.02], [0.011, 0.034], [0.016, 0.042], [0.021, 0.054],
+      [0.021, 0.064], [0.016, 0.074], [0.009, 0.08], [0.001, 0.082],
+    ], 32);
+    const stretcher = new THREE.CylinderGeometry(0.014, 0.014, DESK.inner * 2, 16);
+    stretcher.rotateZ(Math.PI / 2);
+    return { grain, across, wood, sides, dark, sheetGeo, writing, page, rollMap, vellum, cheek, roll, plate, handle, stretcher };
+  }, []);
+  useEffect(
+    () => () => {
+      [parts.sheetGeo, parts.cheek, parts.roll, parts.plate, parts.handle, parts.stretcher].forEach((g) => g.dispose());
+      [parts.wood, parts.sides, parts.dark, parts.page, parts.vellum].forEach((m) => m.dispose());
+      [parts.grain, parts.across, parts.writing, parts.rollMap].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+  const plateY = SCROLL.h / 2 + SCROLL.plateT / 2 + 0.002;
+  const handleY = plateY + SCROLL.plateT / 2 + 0.006;
+  const boardMid = (DESK.front + DESK.back) / 2;
+  // Drawn a little small, then scaled up to sit as large on the shelf as the other pieces.
+  return (
+    <group scale={1.12}>
+      {/* The desk: two arched sides, a front and back panel, a stretcher and the sloping top. */}
+      <mesh geometry={parts.cheek} material={parts.sides} position={[DESK.inner + DESK.cheek, 0, 0]} castShadow receiveShadow />
+      <mesh geometry={parts.cheek} material={parts.sides} position={[-DESK.inner, 0, 0]} castShadow receiveShadow />
+      <RoundedBox args={[DESK.inner * 2, 0.155, 0.022]} radius={0.005} smoothness={2} position={[0, 0.2075, DESK.half - 0.016]} material={parts.wood} castShadow receiveShadow />
+      <RoundedBox args={[DESK.inner * 2, 0.3, 0.022]} radius={0.005} smoothness={2} position={[0, 0.39, -DESK.half + 0.016]} material={parts.wood} castShadow receiveShadow />
+      <mesh geometry={parts.stretcher} material={parts.wood} position={[0, 0.125, 0]} castShadow />
+      <group position={[0, boardMid, 0]} rotation={[DESK_SLOPE - Math.PI / 2, 0, 0]}>
+        <RoundedBox args={[DESK.inner * 2, DESK_LEN, DESK.board]} radius={0.006} smoothness={2} position={[0, 0, -DESK.board / 2]} material={parts.wood} castShadow receiveShadow />
+        {/* A lip along the front edge to hold the scroll. */}
+        <RoundedBox args={[DESK.inner * 2, 0.02, 0.026]} radius={0.006} smoothness={2} position={[0, -DESK_LEN / 2 + 0.01, 0.011]} material={parts.wood} castShadow />
+        <mesh geometry={parts.sheetGeo} material={parts.page} castShadow receiveShadow />
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * SCROLL.x, 0, SCROLL.axis]}>
+            <mesh geometry={parts.roll} material={parts.vellum} rotation={[0, side * 0.6, 0]} castShadow receiveShadow />
+            {[-1, 1].map((end) => (
+              <group key={end} rotation={[end < 0 ? Math.PI : 0, 0, 0]}>
+                <mesh geometry={parts.plate} material={parts.dark} position={[0, plateY, 0]} castShadow receiveShadow />
+                <mesh geometry={parts.handle} material={parts.dark} position={[0, handleY, 0]} castShadow />
+              </group>
+            ))}
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -1215,6 +1350,7 @@ const MODELS: Record<string, ComponentType> = {
   alabaster: AlabasterJar,
   harp: Harp,
   crown: Crown,
+  scroll: Scroll,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

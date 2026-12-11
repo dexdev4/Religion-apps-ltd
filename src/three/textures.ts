@@ -276,3 +276,152 @@ export function alabasterTexture(): THREE.CanvasTexture {
   tex.anisotropy = 8;
   return tex;
 }
+
+/** Mottled parchment: a warm cream with soft stains and fibres. */
+function parchmentBase(ctx: CanvasRenderingContext2D, W: number, H: number, seed: string) {
+  ctx.fillStyle = '#e8d6b0';
+  ctx.fillRect(0, 0, W, H);
+  const rand = seeded(seed);
+  for (let i = 0; i < 90; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 20 + rand() * Math.min(W, H) * 0.35;
+    const dark = rand() > 0.45;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, dark ? `rgba(150, 110, 60, ${0.05 + rand() * 0.08})` : `rgba(255, 246, 225, ${0.06 + rand() * 0.1})`);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 500; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const len = 6 + rand() * 30;
+    const a = rand() * Math.PI;
+    ctx.strokeStyle = `rgba(120, 85, 45, ${0.04 + rand() * 0.08})`;
+    ctx.lineWidth = 0.5 + rand();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    ctx.stroke();
+  }
+  speckle(ctx, W, H, `${seed}-speckle`, Math.round((W * H) / 300), ['#8a6438', '#fff6e0']);
+}
+
+/** Plain parchment for the outside of the scroll's rolls. Wraps around (u) without a seam. */
+export function parchmentTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 512);
+  parchmentBase(ctx, 512, 512, 'roll');
+  // The edges of the sheet, darker where hands have held it.
+  for (const [y0, y1] of [[0, 40], [512, 472]]) {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, 'rgba(110, 75, 40, 0.35)');
+    g.addColorStop(1, 'rgba(110, 75, 40, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, Math.min(y0, y1), 512, 40);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * The open sheet of a scroll: columns of writing between margins, `aspect` = width / height.
+ * The writing is drawn as calligraphic strokes, not real letters. `from` and `to` (0–1 across)
+ * bound the written part, so the curl into each roll stays blank.
+ */
+export function scrollSheet(aspect: number, from: number, to: number): THREE.CanvasTexture {
+  const W = 2048;
+  const H = Math.round(W / aspect);
+  const [c, ctx] = canvas(W, H);
+  parchmentBase(ctx, W, H, 'sheet');
+  const rand = seeded('writing');
+  const COLUMNS = 3;
+  const gap = 0.045 * W;
+  const left = from * W;
+  const width = (to - from) * W;
+  const colW = (width - gap * (COLUMNS - 1)) / COLUMNS;
+  const top = H * 0.1;
+  const bottom = H * 0.9;
+  const LINES = 26;
+  const step = (bottom - top) / LINES;
+  const ink = 'rgba(38, 24, 14, 0.88)';
+  // A seam where two sheets of parchment were sewn together, in the first gap.
+  const seam = left + colW + gap / 2;
+  ctx.strokeStyle = 'rgba(110, 78, 45, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(seam, 0);
+  ctx.lineTo(seam, H);
+  ctx.stroke();
+  for (let y = 6; y < H; y += 22) {
+    ctx.strokeStyle = 'rgba(80, 55, 30, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(seam - 4, y);
+    ctx.lineTo(seam + 4, y + 9);
+    ctx.stroke();
+  }
+  for (let k = 0; k < COLUMNS; k++) {
+    const x0 = left + k * (colW + gap);
+    // Faint scored ruling, as scribes used.
+    ctx.strokeStyle = 'rgba(120, 90, 55, 0.12)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= LINES; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x0, top + i * step);
+      ctx.lineTo(x0 + colW, top + i * step);
+      ctx.stroke();
+    }
+    for (let i = 0; i < LINES; i++) {
+      const base = top + (i + 1) * step - step * 0.18;
+      const h = step * 0.5;
+      // Words written right to left, filling the line; the last word stretches to justify it.
+      const words: number[] = [];
+      let used = 0;
+      while (used < colW) {
+        const w = (2 + Math.floor(rand() * 5)) * h * 0.78;
+        words.push(w);
+        used += w + h * 0.7;
+      }
+      const scale = colW / (used - h * 0.7);
+      let x = x0 + colW;
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = ink;
+      for (const w0 of words) {
+        const w = w0 * scale;
+        const letters = Math.max(2, Math.round(w / (h * 0.78)));
+        const lw = w / letters;
+        for (let l = 0; l < letters; l++) {
+          const lx = x - (l + 1) * lw;
+          // A heavy top stroke, then one or two thinner strokes below it.
+          ctx.fillRect(lx + lw * 0.12, base - h, lw * 0.76, h * 0.2);
+          ctx.lineWidth = Math.max(1.2, lw * 0.13);
+          const s = rand();
+          ctx.beginPath();
+          if (s < 0.45) {
+            ctx.moveTo(lx + lw * 0.8, base - h);
+            ctx.lineTo(lx + lw * 0.78, base);
+          } else if (s < 0.75) {
+            ctx.moveTo(lx + lw * 0.25, base - h);
+            ctx.lineTo(lx + lw * 0.3, base);
+            ctx.moveTo(lx + lw * 0.8, base - h);
+            ctx.lineTo(lx + lw * 0.8, base);
+          } else {
+            ctx.moveTo(lx + lw * 0.8, base - h);
+            ctx.lineTo(lx + lw * 0.8, base);
+            ctx.lineTo(lx + lw * 0.15, base);
+          }
+          ctx.stroke();
+        }
+        x -= w + h * 0.7 * scale;
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}

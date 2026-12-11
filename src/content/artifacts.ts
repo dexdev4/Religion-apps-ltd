@@ -60,9 +60,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'scroll',
     month: 7,
     name: 'Scroll of the Law',
-    description: 'Ezra read the book of the Law aloud from morning until midday as the people wept and rejoiced.',
-    refs: ['NEH 8:1-12'],
-    modeled: false,
+    description:
+      'Back from exile, with the walls of Jerusalem newly rebuilt, "all the people gathered themselves together as one man" and asked Ezra to bring out the book of the law. He stood "on a pulpit of wood, which they had made for the purpose," and when he opened the scroll, "all the people stood up." He read "from early morning until midday," and the Levites "gave the sense, so that they understood the reading." The people wept as they heard it, and were told, "Don\'t be grieved, for the joy of the LORD is your strength."',
+    refs: ['NEH 8:1-12', 'EZR 7:10', 'PSA 19:7-11'],
+    modeled: true,
   },
   {
     id: 'censer',

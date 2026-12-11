@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ARTIFACTS } from '../src/content/artifacts';
 import { MONTHS } from '../src/content/months';
 import type { Question } from '../src/content/types';
-import { chapterCount, getBook, getText, refExists, setBookLoader } from '../src/lib/bible';
+import { chapterCount, editionFor, getBook, getText, refExists, setBookLoader } from '../src/lib/bible';
 import { allQuestions, dayQuestions } from '../src/lib/plan';
 
 beforeAll(() => {
@@ -93,7 +93,10 @@ for (const month of written) {
         if (d.catholicSummary) expect(d.catholicSummary.length).toBe(1);
         expect(d.questions.some((q) => q.canon === 'catholic'), `day ${d.day} Catholic questions`).toBe(own);
         // Shared content must not lean on the Catholic-only book: its key passage is in both canons.
-        expect(getBook(d.keyPassage.split(' ')[0])?.canon, `day ${d.day} key passage`).toBe('both');
+        // Esther and Daniel count, since Catholic readers read them in their longer Greek editions.
+        const kp = d.keyPassage.split(' ')[0];
+        const shared = getBook(kp)?.canon === 'both' || editionFor(kp, 'catholic') !== kp;
+        expect(shared, `day ${d.day} key passage ${d.keyPassage}`).toBe(true);
       }
     });
 

@@ -5,6 +5,7 @@ import { MARCH_DAYS, MARCH_VERSES } from './march';
 import { APRIL_DAYS, APRIL_VERSES } from './april';
 import { MAY_DAYS, MAY_VERSES } from './may';
 import { JUNE_DAYS, JUNE_VERSES } from './june';
+import { JULY_DAYS, JULY_VERSES } from './july';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -77,6 +78,8 @@ export const MONTHS: MonthPlan[] = [
       r('EZR', 1, 10), r('NEH', 1, 13), r('EST', 1, 10), r('1MA', 1, 16), r('2MA', 1, 15),
       r('JOB', 1, 42), r('PSA', 1, 41),
     ],
+    days: JULY_DAYS,
+    memoryVerses: JULY_VERSES,
     artifactId: 'scroll',
   },
   {
