@@ -38,8 +38,13 @@ function cleanInline(text) {
     .replace(/\\x\s.*?\\x\*/g, '') // cross references
     .replace(/\\\+?w\s+([^|\\]*?)\|[^\\]*?\\\+?w\*/g, '$1') // \w word|strong="..."\w*
     .replace(/\\\+?w\s+([^\\]*?)\\\+?w\*/g, '$1')
-    .replace(/\\\+?(wj|add|qs|bk|nd|it|bd|sc|em|wh)\*?\s?/g, '') // character styles: keep the text
+    // Character styles: keep the text. An opening marker owns the space after it; a closing
+    // marker does not, or "only born\wj* \wj Son" (around a removed footnote) would become "bornSon".
+    .replace(/\\\+?(wj|add|qs|bk|nd|it|bd|sc|em|wh)\*/g, '')
+    .replace(/\\\+?(wj|add|qs|bk|nd|it|bd|sc|em|wh)\s?/g, '')
     .replace(/\\[a-z]+[0-9]?\*?/g, '') // anything left over
+    .replace(/([’”])\s+(?=[’”])/g, '$1') // nested closing quotes sit together, as elsewhere in the text
+    .replace(/([,;:])(?=[A-Za-z])/g, '$1 ') // a footnote removed from "trumpets,\f ...\f*and" (1 Macc 4:40)
     .replace(/\s+/g, ' ');
 }
 
