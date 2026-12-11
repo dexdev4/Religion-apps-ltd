@@ -105,9 +105,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'magi',
     month: 12,
     name: 'Gifts of the Magi',
-    description: 'Gold, frankincense and myrrh, brought to the child Jesus by wise men from the east.',
-    refs: ['MAT 2:11'],
-    modeled: false,
+    description:
+      'Wise men from the east followed a star to Bethlehem. "When they saw the star, they rejoiced with exceedingly great joy. They came into the house and saw the young child with Mary, his mother, and they fell down and worshiped him. Opening their treasures, they offered to him gifts: gold, frankincense, and myrrh." Isaiah had foreseen it: "Nations will come to your light, and kings to the brightness of your rising... They will bring gold and frankincense, and will proclaim the praises of the LORD." Christians have long read the three gifts as a confession: gold for a king, frankincense for God, and myrrh, the spice of burial, for one who would die. Here they rest on blue velvet: a gilded casket of coins with a star sewn into its lid, a tall silver jar of myrrh, and a footed bowl heaped with tears of frankincense.',
+    refs: ['MAT 2:10-11', 'ISA 60:3', 'ISA 60:6'],
+    modeled: true,
   },
 ];
 

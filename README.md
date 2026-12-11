@@ -6,13 +6,13 @@
 
 - **Daily session (about 10 minutes):** a summary of the day's chapters, one key passage to read in full (with text-to-speech), and a six-question quiz. Every answer comes with an explanation and a link to the verse.
 - **Spaced review:** questions you miss come back the next day, and ones you get right return after longer and longer gaps.
-- **Memory verses:** 3–5 key verses a month, learned by typing the first letter of each word as more of the verse is hidden, then reviewed on a schedule.
+- **Memory verses:** 3–6 key verses a month, learned by typing the first letter of each word as more of the verse is hidden, then reviewed on a schedule.
 - **Month review:** 15 questions from the whole month. Pass it to unveil that month's artifact in your **collection**, a cabinet of 3D pieces you can turn and inspect. Your score sets the plinth: bronze, silver or gold.
 - **Full Bible reader**, with Catholic (73 books) or Protestant (66 books) canon chosen at the start.
 - Streaks (two missed days a month won't break one), a calendar, and progress for the year.
 - Works offline and installs as an app (PWA). There are no accounts: progress stays on the device, with backup and restore in Settings.
 
-**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith), July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees), August (Psalms 42–150 and Proverbs, with Wisdom), September (1 Corinthians to Revelation), October (Ecclesiastes to Jeremiah, with Sirach) and November (Lamentations to Malachi, with Baruch): 334 days, 2,079 questions (1,939 for Protestant readers), 60 memory verses, and eleven artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown, the Scroll of the Law, the Incense Censer, the Anchor of Hope, the Potter's Vessel and the Plumb Line. The other month, December, is planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
+**All twelve months are written:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith), July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees), August (Psalms 42–150 and Proverbs, with Wisdom), September (1 Corinthians to Revelation), October (Ecclesiastes to Jeremiah, with Sirach), November (Lamentations to Malachi, with Baruch) and December (Matthew, Mark and Luke, with Luke's birth stories on Christmas Eve and Christmas Day). That is 365 days, 2,265 questions (2,125 for Protestant readers), 66 memory verses, and twelve artifacts: the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown, the Scroll of the Law, the Incense Censer, the Anchor of Hope, the Potter's Vessel, the Plumb Line and the Gifts of the Magi. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
 
 ## The plan
 
@@ -58,7 +58,7 @@ Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). Th
 
 ### Layout
 
-- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `november.ts`, written with the builders in `helpers.ts`), and the artifacts
+- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `december.ts`, written with the builders in `helpers.ts`), and the artifacts
 - `src/lib/`: dates, Bible text access, spaced repetition, memory practice, streaks, plan rules and the store
 - `src/screens/`, `src/components/`: the interface
 - `src/three/`: the collection cabinet and artifact models

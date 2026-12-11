@@ -106,13 +106,24 @@ describe('plan', () => {
     expect(dayState('2027-01-05', '2027-02-20', false, false)).toBe('open');
     expect(dayState('2027-01-05', '2027-03-01', false, false)).toBe('missed');
     expect(dayState('2027-01-05', '2026-12-10', false, true)).toBe('open');
-    expect(dayState('2027-12-05', '2027-12-05', false, false)).toBe('unwritten');
+  });
+  it('marks a day unwritten if its month has no content, and does not treat it as a rest day', () => {
+    // Every month is written now, so empty one for the test.
+    const dec = getMonth(12);
+    const saved = dec.days;
+    dec.days = undefined;
+    try {
+      expect(dayState('2027-12-05', '2027-12-05', false, false)).toBe('unwritten');
+      expect(isRestDay('2027-12-05')).toBe(false);
+    } finally {
+      dec.days = saved;
+    }
+    expect(dayState('2027-12-05', '2027-12-05', false, false)).toBe('today');
   });
   it('treats 29 February as a rest day and counts only written days', () => {
     expect(dayState('2028-02-29', '2028-02-29', false, false)).toBe('rest');
     expect(isRestDay('2028-02-29')).toBe(true);
     expect(isRestDay('2028-02-28')).toBe(false);
-    expect(isRestDay('2027-12-05')).toBe(false); // not written yet, so not a rest day
     expect(planDays(2028, 2)).toHaveLength(28);
     expect(planDays(2027, 1)).toHaveLength(31);
   });

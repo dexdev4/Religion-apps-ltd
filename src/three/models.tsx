@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tier } from '../lib/plan';
 import { hashString, rng } from '../lib/random';
 import {
@@ -2330,6 +2330,310 @@ export function PlumbLine() {
   );
 }
 
+// ---------- Gifts of the Magi ----------
+
+const MAGI_BASE = { w: 1.12, h: 0.05, d: 0.52 };
+const RUNNER = { w: 1.0, h: 0.012, d: 0.42 };
+const MAGI_FLOOR = MAGI_BASE.h + RUNNER.h;
+const CASKET = { w: 0.3, d: 0.18, h: 0.15, t: 0.012, lift: 0.026, open: 1.95 };
+const CASKET_AT = new THREE.Vector3(0.01, MAGI_FLOOR, 0.03);
+const CASKET_SCALE = 1.15;
+const CASKET_TURN = -0.14;
+const COIN = { r: 0.0125, t: 0.0028 };
+const MYRRH_AT = new THREE.Vector3(-0.36, MAGI_FLOOR, -0.06);
+const MYRRH_SCALE = 0.86;
+const FRANK_AT = new THREE.Vector3(0.36, MAGI_FLOOR, -0.02);
+
+// The myrrh jar: a tall covered jar of silver on a knopped stem, its body closed at the top under the lid.
+const MYRRH_JAR: Array<[number, number]> = [
+  [0.001, 0], [0.088, 0], [0.092, 0.006], [0.09, 0.014], [0.08, 0.02], [0.05, 0.032], [0.036, 0.046], [0.03, 0.066], [0.032, 0.078],
+  [0.05, 0.088], [0.054, 0.096], [0.05, 0.104], [0.036, 0.112], [0.034, 0.12], [0.05, 0.13], [0.09, 0.165], [0.122, 0.22], [0.136, 0.28],
+  [0.132, 0.34], [0.115, 0.4], [0.088, 0.45], [0.062, 0.49], [0.052, 0.515], [0.05, 0.54], [0.056, 0.55], [0.064, 0.556], [0.064, 0.566],
+  [0.001, 0.566],
+];
+const MYRRH_LID: Array<[number, number]> = [
+  [0.001, 0], [0.068, 0], [0.07, 0.008], [0.066, 0.014], [0.06, 0.02], [0.058, 0.034], [0.05, 0.06], [0.036, 0.085], [0.022, 0.1],
+  [0.016, 0.108], [0.018, 0.116], [0.014, 0.122], [0.009, 0.124], [0.001, 0.125],
+];
+const MYRRH_TOP = 0.566;
+// The frankincense bowl: a tall-stemmed tazza, outside up to the lip and back down the inside.
+const TAZZA: Array<[number, number]> = [
+  [0.001, 0], [0.075, 0], [0.078, 0.006], [0.074, 0.013], [0.05, 0.022], [0.03, 0.036], [0.02, 0.06], [0.017, 0.1], [0.019, 0.12],
+  [0.03, 0.128], [0.032, 0.134], [0.022, 0.142], [0.022, 0.15], [0.04, 0.158], [0.08, 0.172], [0.11, 0.19], [0.128, 0.21], [0.134, 0.222],
+  [0.138, 0.228], [0.132, 0.232], [0.124, 0.226], [0.104, 0.208], [0.07, 0.19], [0.001, 0.184],
+];
+/** Height of the heap of frankincense in the bowl at distance r from the axis. */
+const frankHeap = (r: number) => 0.206 + 0.05 * Math.max(0, 1 - Math.pow(r / 0.126, 2)) ** 0.8;
+
+/** A lump of resin: a drop, rounder at the bottom, roughened, with smooth shared normals. */
+function resinGeometry(rand: () => number, drop: number): THREE.BufferGeometry {
+  const ico = new THREE.IcosahedronGeometry(1, 2);
+  ico.deleteAttribute('normal');
+  ico.deleteAttribute('uv');
+  const geo = mergeVertices(ico);
+  ico.dispose();
+  const k = [rand() * 6, rand() * 6, rand() * 6];
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const bumps = 1 + 0.12 * Math.sin(v.x * 4.1 + k[0]) * Math.sin(v.y * 3.7 + k[1]) + 0.08 * Math.sin(v.z * 5.3 + k[2] + v.x * 2);
+    const taper = 1 - drop * Math.max(0, v.y) * 0.55;
+    pos.setXYZ(i, v.x * bumps * taper, v.y * bumps * (1 + drop * 0.35), v.z * bumps * taper);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Many lumps of resin merged into one geometry, each placed by `place`. */
+function resinPile(seed: string, n: number, place: (i: number, rand: () => number) => { at: THREE.Vector3; size: number }): THREE.BufferGeometry {
+  const rand = rng(hashString(seed));
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const lumps: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const { at, size } = place(i, rand);
+    const g = resinGeometry(rand, 0.4 + rand() * 0.6);
+    e.set((rand() - 0.5) * 2.4, rand() * Math.PI * 2, (rand() - 0.5) * 2.4);
+    m.compose(at, q.setFromEuler(e), new THREE.Vector3(size * (0.8 + rand() * 0.3), size * (0.9 + rand() * 0.5), size * (0.75 + rand() * 0.3)));
+    lumps.push(g.applyMatrix4(m));
+  }
+  const merged = mergeGeometries(lumps)!;
+  lumps.forEach((g) => g.dispose());
+  return merged;
+}
+
+/** A small domed gem, lying on the xy plane and facing +z. */
+const cabochon = (r: number) => new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.55);
+
+/** An eight-pointed star, the Magi's guide, as a thin gold appliqué facing +z. */
+function starGeometry(outer: number, inner: number, depth: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 16; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 8;
+    const r = i % 2 === 0 ? (i % 4 === 0 ? outer : outer * 0.72) : inner;
+    if (i === 0) shape.moveTo(r * Math.cos(a), r * Math.sin(a));
+    else shape.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.4, bevelSegments: 2 });
+}
+
+/** The casket's walls, mouldings and straps, in its own frame: centred on x and z, feet on y = 0. */
+function casketBodyGeometry(): THREE.BufferGeometry {
+  const { w, d, h, t, lift } = CASKET;
+  const parts: THREE.BufferGeometry[] = [];
+  const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, r = 0.0025) =>
+    parts.push(new RoundedBoxGeometry(sx, sy, sz, 2, r).translate(x, y, z));
+  const y0 = lift;
+  box(w, t, d, 0, y0 + t / 2, 0);
+  box(w, h, t, 0, y0 + h / 2, d / 2 - t / 2);
+  box(w, h, t, 0, y0 + h / 2, -d / 2 + t / 2);
+  box(t, h, d - 2 * t, -w / 2 + t / 2, y0 + h / 2, 0);
+  box(t, h, d - 2 * t, w / 2 - t / 2, y0 + h / 2, 0);
+  // A moulded plinth round the bottom and a lip round the top.
+  box(w + 0.016, 0.022, d + 0.016, 0, y0 + 0.011, 0, 0.004);
+  box(w + 0.008, 0.014, t + 0.008, 0, y0 + h - 0.007, d / 2 - t / 2);
+  box(w + 0.008, 0.014, t + 0.008, 0, y0 + h - 0.007, -d / 2 + t / 2);
+  box(t + 0.008, 0.014, d - 2 * t, -w / 2 + t / 2, y0 + h - 0.007, 0);
+  box(t + 0.008, 0.014, d - 2 * t, w / 2 - t / 2, y0 + h - 0.007, 0);
+  // Straps down the front and round the ends.
+  for (const x of [-0.085, 0.085]) box(0.022, h - 0.036, 0.005, x, y0 + h / 2 + 0.004, d / 2 + 0.0025, 0.0015);
+  for (const x of [-1, 1]) box(0.005, h - 0.036, 0.022, x * (w / 2 + 0.0025), y0 + h / 2 + 0.004, 0, 0.0015);
+  // The lock plate.
+  box(0.054, 0.062, 0.006, 0, y0 + h - 0.046, d / 2 + 0.003, 0.002);
+  // Four bun feet.
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      const foot = new THREE.SphereGeometry(0.021, 16, 10).scale(1, 0.8, 1).translate(x * (w / 2 - 0.028), 0.0168, z * (d / 2 - 0.028));
+      parts.push(foot.toNonIndexed());
+      foot.dispose();
+    }
+  }
+  const merged = mergeGeometries(parts)!;
+  parts.forEach((g) => g.dispose());
+  return merged;
+}
+
+/** The barrel lid, hinged along the x axis at the origin and closing forwards over +z. */
+function casketLidGeometry(): { shell: THREE.BufferGeometry; lining: THREE.BufferGeometry } {
+  const { w, d } = CASKET;
+  const R = d / 2;
+  const vault = (radius: number, length: number, x: number) =>
+    new THREE.CylinderGeometry(radius, radius, length, 40, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.62, 1).translate(x, 0, R);
+  const parts = [
+    vault(R, w, 0).toNonIndexed(),
+    vault(R + 0.0035, 0.022, -0.085).toNonIndexed(),
+    vault(R + 0.0035, 0.022, 0.085).toNonIndexed(),
+    new RoundedBoxGeometry(w + 0.008, 0.012, d + 0.008, 2, 0.003).translate(0, 0.006 - 0.004, R),
+  ];
+  const shell = mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g; }))!;
+  parts.forEach((g) => g.dispose());
+  const lining = new THREE.BoxGeometry(w - 0.012, 0.003, d - 0.012).translate(0, -0.0035, R);
+  return { shell, lining };
+}
+
+/** Gold coins heaped in the casket and a few spilled in front, in the casket's frame. */
+function coinsGeometry(): { coins: THREE.BufferGeometry; bed: THREE.BufferGeometry } {
+  const { w, d, h, t, lift } = CASKET;
+  const rand = rng(hashString('magi-coins'));
+  const fillTop = lift + h - 0.034;
+  const iw = w / 2 - t - 0.011;
+  const id = d / 2 - t - 0.011;
+  const mound = (x: number, z: number) => fillTop + 0.008 + 0.05 * (1 - (x / (w / 2)) ** 2) * (1 - (z / (d / 2)) ** 2);
+  const coin = new THREE.CylinderGeometry(COIN.r, COIN.r, COIN.t, 22);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const one = new THREE.Vector3(1, 1, 1);
+  const list: THREE.BufferGeometry[] = [];
+  const put = (x: number, y: number, z: number, rx: number, rz: number) => {
+    m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, rand() * Math.PI, rz)), one);
+    list.push(coin.clone().applyMatrix4(m));
+  };
+  for (let i = 0; i < 230; i++) {
+    const x = (rand() * 2 - 1) * iw;
+    const z = (rand() * 2 - 1) * id;
+    const top = mound(x, z);
+    // Tilt each coin roughly with the slope of the heap, plus a little at random.
+    const sx = (mound(x + 0.01, z) - mound(x - 0.01, z)) / 0.02;
+    const sz = (mound(x, z + 0.01) - mound(x, z - 0.01)) / 0.02;
+    put(x, top - rand() * 0.012, z, Math.atan(sz) + (rand() - 0.5) * 0.7, -Math.atan(sx) + (rand() - 0.5) * 0.7);
+  }
+  // Spilled on the cloth in front, and a short stack.
+  const spill: Array<[number, number]> = [[0.05, 0.125], [0.11, 0.14], [-0.03, 0.132], [0.16, 0.11], [0.075, 0.13]];
+  for (const [x, z] of spill) put(x, COIN.t / 2 + 0.0004, z, (rand() - 0.5) * 0.05, (rand() - 0.5) * 0.05);
+  for (let k = 0; k < 4; k++) put(-0.11 + (rand() - 0.5) * 0.003, COIN.t / 2 + k * COIN.t * 1.02, 0.128 + (rand() - 0.5) * 0.003, 0, 0);
+  const coins = mergeGeometries(list)!;
+  list.forEach((g) => g.dispose());
+  coin.dispose();
+  // A bed under the heap so no gaps show between the coins.
+  const bed = new THREE.PlaneGeometry(2 * (w / 2 - t), 2 * (d / 2 - t), 18, 12).rotateX(-Math.PI / 2);
+  const pos = bed.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, Math.max(fillTop, mound(pos.getX(i), pos.getZ(i)) - 0.009));
+  bed.computeVertexNormals();
+  return { coins, bed };
+}
+
+export function MagiGifts() {
+  const parts = useMemo(() => {
+    const grain = woodGrain();
+    const walnut = new THREE.MeshStandardMaterial({ map: grain, color: '#6e4b33', roughness: 0.5 });
+    const runner = new THREE.MeshPhysicalMaterial({ color: '#1b1838', roughness: 0.9, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color('#4d4596') });
+    const lining = new THREE.MeshPhysicalMaterial({ color: '#6a1020', roughness: 0.9, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color('#c45064') });
+    const dents = hammered();
+    const gold = new THREE.MeshStandardMaterial({ color: '#dba844', metalness: 1, roughness: 0.24, bumpMap: dents, bumpScale: 0.12 });
+    const coinGold = new THREE.MeshStandardMaterial({ color: '#e8bb55', metalness: 1, roughness: 0.3 });
+    const bedGold = new THREE.MeshStandardMaterial({ color: '#8a6520', metalness: 1, roughness: 0.5 });
+    const silver = new THREE.MeshStandardMaterial({ color: '#d2d5da', metalness: 1, roughness: 0.27, bumpMap: dents, bumpScale: 0.08 });
+    const ruby = new THREE.MeshPhysicalMaterial({ color: '#9b0f22', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#3a0008', emissiveIntensity: 0.4 });
+    const sapphire = new THREE.MeshPhysicalMaterial({ color: '#1d3a9c', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#050c33', emissiveIntensity: 0.4 });
+    const frankincense = new THREE.MeshPhysicalMaterial({ color: '#dfb865', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, emissive: '#6a4210', emissiveIntensity: 0.28 });
+    const myrrh = new THREE.MeshPhysicalMaterial({ color: '#5e200c', roughness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.15, emissive: '#2c0a02', emissiveIntensity: 0.35 });
+
+    const body = casketBodyGeometry();
+    const lid = casketLidGeometry();
+    const hoard = coinsGeometry();
+    const star = starGeometry(0.036, 0.014, 0.0022).rotateX(Math.PI / 2);
+    const gem = cabochon(0.0125);
+    const smallGem = cabochon(0.0078);
+
+    const jar = lathe(MYRRH_JAR, 72);
+    const jarLid = lathe(MYRRH_LID, 72);
+    const finial = new THREE.SphereGeometry(0.019, 24, 16);
+    const bands = mergeGeometries([
+      new THREE.TorusGeometry(0.036, 0.005, 10, 48).rotateX(Math.PI / 2).translate(0, 0.12, 0),
+      new THREE.TorusGeometry(0.1365, 0.0065, 12, 96).rotateX(Math.PI / 2).translate(0, 0.28, 0),
+      new THREE.TorusGeometry(0.0525, 0.0045, 10, 48).rotateX(Math.PI / 2).translate(0, 0.515, 0),
+      new THREE.TorusGeometry(0.0695, 0.0045, 10, 48).rotateX(Math.PI / 2).translate(0, MYRRH_TOP + 0.006, 0),
+    ])!;
+    const tazza = lathe(TAZZA, 72);
+    const heap = lathe(Array.from({ length: 13 }, (_, i) => [Math.max(0.001, (i / 12) * 0.127), frankHeap((i / 12) * 0.127) - 0.012] as [number, number]).reverse(), 48);
+    const tears = resinPile('frankincense', 70, (i, rand) => {
+      if (i < 62) {
+        const r = 0.118 * Math.sqrt(rand());
+        const a = rand() * Math.PI * 2;
+        return { at: new THREE.Vector3(r * Math.cos(a), frankHeap(r) - 0.006 + rand() * 0.008, r * Math.sin(a)), size: 0.011 + rand() * 0.007 };
+      }
+      // A few tears fallen on the cloth in front of the bowl.
+      const a = -0.6 + rand() * 1.6;
+      const r = 0.1 + rand() * 0.07;
+      return { at: new THREE.Vector3(r * Math.sin(a) - 0.02, 0.008, 0.06 + r * Math.cos(a) * 0.9), size: 0.009 + rand() * 0.005 };
+    });
+    const lumps = resinPile('myrrh', 5, (i, rand) => {
+      const a = 0.3 + i * 0.32 + rand() * 0.1;
+      const r = 0.125 + rand() * 0.03;
+      return { at: new THREE.Vector3(r * Math.sin(a), 0.01, r * Math.cos(a)), size: 0.012 + rand() * 0.005 };
+    });
+    return {
+      grain, walnut, runner, lining, dents, gold, coinGold, bedGold, silver, ruby, sapphire, frankincense, myrrh,
+      body, lid, hoard, star, gem, smallGem, jar, jarLid, finial, bands, tazza, heap, tears, lumps,
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const p = parts;
+      [p.body, p.lid.shell, p.lid.lining, p.hoard.coins, p.hoard.bed, p.star, p.gem, p.smallGem, p.jar, p.jarLid, p.finial, p.bands, p.tazza, p.heap, p.tears, p.lumps]
+        .forEach((g) => g.dispose());
+      [p.walnut, p.runner, p.lining, p.gold, p.coinGold, p.bedGold, p.silver, p.ruby, p.sapphire, p.frankincense, p.myrrh].forEach((m) => m.dispose());
+      [p.grain, p.dents].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+
+  const B = MAGI_BASE;
+  const C = CASKET;
+  const front = C.d / 2 + 0.006;
+  // Gems on the jar's belly band, facing outwards.
+  const jarGems = [0, 1, 2, 3, 4, 5].map((i) => {
+    const a = (i * Math.PI) / 3 + 0.25;
+    return { i, position: [0.142 * Math.sin(a), 0.28, 0.142 * Math.cos(a)] as [number, number, number], rotation: [0, a, 0] as [number, number, number] };
+  });
+  return (
+    <group>
+      <RoundedBox args={[B.w, B.h, B.d]} radius={0.014} smoothness={3} position={[0, B.h / 2, 0]} material={parts.walnut} castShadow receiveShadow />
+      <RoundedBox args={[RUNNER.w, RUNNER.h, RUNNER.d]} radius={0.005} smoothness={2} position={[0, B.h + RUNNER.h / 2, 0]} material={parts.runner} receiveShadow />
+
+      {/* Gold: a gilded casket, its lid thrown back to show the coins. */}
+      <group position={CASKET_AT} rotation={[0, CASKET_TURN, 0]} scale={CASKET_SCALE}>
+        <mesh geometry={parts.body} material={parts.gold} castShadow receiveShadow />
+        <mesh geometry={parts.hoard.bed} material={parts.bedGold} receiveShadow />
+        <mesh geometry={parts.hoard.coins} material={parts.coinGold} castShadow receiveShadow />
+        <mesh geometry={parts.gem} material={parts.ruby} position={[0, C.lift + C.h - 0.046, front]} />
+        {[-0.085, 0.085].map((x) => (
+          <mesh key={x} geometry={parts.smallGem} material={parts.sapphire} position={[x, C.lift + C.h / 2, C.d / 2 + 0.005]} />
+        ))}
+        <group position={[0, C.lift + C.h, -C.d / 2]} rotation={[-C.open, 0, 0]}>
+          <mesh geometry={parts.lid.shell} material={parts.gold} castShadow receiveShadow />
+          <mesh geometry={parts.lid.lining} material={parts.lining} receiveShadow />
+          <mesh geometry={parts.star} material={parts.gold} position={[0, -0.005, C.d / 2]} castShadow />
+        </group>
+      </group>
+
+      {/* Myrrh: a tall covered jar of silver, with a few lumps of the red-brown resin at its foot. */}
+      <group position={MYRRH_AT} scale={MYRRH_SCALE}>
+        <mesh geometry={parts.jar} material={parts.silver} castShadow receiveShadow />
+        <mesh geometry={parts.bands} material={parts.gold} castShadow />
+        <mesh geometry={parts.jarLid} material={parts.silver} position={[0, MYRRH_TOP, 0]} castShadow receiveShadow />
+        <mesh geometry={parts.finial} material={parts.gold} position={[0, MYRRH_TOP + 0.125 + 0.015, 0]} castShadow />
+        {jarGems.map((g) => (
+          <mesh key={g.i} geometry={parts.smallGem} material={g.i % 2 ? parts.sapphire : parts.ruby} position={g.position} rotation={g.rotation} />
+        ))}
+        <mesh geometry={parts.lumps} material={parts.myrrh} castShadow receiveShadow />
+      </group>
+
+      {/* Frankincense: a footed bowl heaped with pale tears of resin. */}
+      <group position={FRANK_AT}>
+        <mesh geometry={parts.tazza} material={parts.gold} castShadow receiveShadow />
+        <mesh geometry={parts.heap} material={parts.frankincense} receiveShadow />
+        <mesh geometry={parts.tears} material={parts.frankincense} castShadow receiveShadow />
+      </group>
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -2383,6 +2687,7 @@ const MODELS: Record<string, ComponentType> = {
   anchor: Anchor,
   vessel: PottersVessel,
   plumbline: PlumbLine,
+  magi: MagiGifts,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

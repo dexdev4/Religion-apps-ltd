@@ -10,6 +10,7 @@ import { AUGUST_DAYS, AUGUST_VERSES } from './august';
 import { SEPTEMBER_DAYS, SEPTEMBER_VERSES } from './september';
 import { OCTOBER_DAYS, OCTOBER_VERSES } from './october';
 import { NOVEMBER_DAYS, NOVEMBER_VERSES } from './november';
+import { DECEMBER_DAYS, DECEMBER_VERSES } from './december';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -136,6 +137,8 @@ export const MONTHS: MonthPlan[] = [
     title: 'Matthew, Mark & Luke',
     theme: 'The coming of the Messiah',
     readings: [r('MAT', 1, 28), r('MRK', 1, 16), r('LUK', 1, 24)],
+    days: DECEMBER_DAYS,
+    memoryVerses: DECEMBER_VERSES,
     artifactId: 'magi',
   },
 ];
