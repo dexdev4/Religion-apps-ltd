@@ -42,9 +42,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'harp',
     month: 5,
     name: "David's Harp",
-    description: 'The young David played the harp for King Saul, and the troubling spirit left him.',
-    refs: ['1SA 16:23'],
-    modeled: false,
+    description:
+      'When a troubling spirit came on King Saul, his servants looked for "a man who is a skillful player on the harp," and found a shepherd boy from Bethlehem, "a son of Jesse." "When the spirit from God was on Saul, David took the harp and played with his hand; so Saul was refreshed and was well." David\'s harp was a kinnor, a wooden lyre with strings of gut. He became "the sweet psalmist of Israel," and the Psalms still call people to praise God "with the harp of ten strings."',
+    refs: ['1SA 16:14-23', '2SA 23:1', 'PSA 33:2'],
+    modeled: true,
   },
   {
     id: 'crown',

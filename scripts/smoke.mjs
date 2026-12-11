@@ -261,6 +261,35 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 
+// 9. May: David and Goliath, David's harp, and 1 Samuel 17 in the reader.
+{
+  const state = {
+    ...base,
+    reviews: {
+      '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+      '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+      '2027-03': { best: 71, tier: 'bronze', takenOn: '2027-03-30', attempts: 1 },
+      '2027-04': { best: 100, tier: 'gold', takenOn: '2027-04-29', attempts: 1 },
+      '2027-05': { best: 90, tier: 'gold', takenOn: '2027-05-30', attempts: 1 },
+    },
+    settings: settings({ dateOverride: '2027-05-06' }),
+  };
+  const page = await newPage({ state });
+  await go(page, '/');
+  await shot(page, '40-today-may', true);
+  await go(page, '/session/2027-05-06');
+  await shot(page, '41-session-may', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '42-collection-five-earned', true);
+  await go(page, '/collection/5');
+  await page.waitForTimeout(2500);
+  await shot(page, '43-collection-harp');
+  await go(page, '/read/1SA/17');
+  await shot(page, '44-reader-1-samuel-17');
+  await page.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 

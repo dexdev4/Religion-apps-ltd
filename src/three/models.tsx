@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tier } from '../lib/plan';
 import { alabasterTexture, glow, hammered, hornTexture, tabletFace, woodGrain } from './textures';
 
@@ -627,6 +628,226 @@ export function AlabasterJar() {
   );
 }
 
+// ---------- David's harp ----------
+// 1 Samuel 16:23: "David took the harp and played with his hand." The harp of David was a
+// kinnor, a lyre: a wooden soundbox, two arms of unequal length, and a slanted yoke with a
+// tuning collar for each string. Ten gut strings run from a tailpiece over a bridge to the
+// yoke. The lyre stands upright in a wooden cradle.
+
+const BOX = { bottom: 0.31, top: 0.26, h: 0.3, depth: 0.088, bevel: 0.006 };
+const BOX_FRONT = BOX.depth / 2 + BOX.bevel;
+const BOARD_T = 0.004;
+const STRINGS = 10;
+const CRADLE_TOP = 0.04;
+const YOKE = { half: 0.355, mid: 0.81, slope: -0.296, r: 0.02 };
+const YOKE_Z = 0.042;
+const YOKE_ANGLE = Math.atan(YOKE.slope);
+
+/** A rounded trapezoid, the outline of the soundbox, inset by `inset`. */
+function boxShape(inset: number): THREE.Shape {
+  const b = BOX.bottom - inset;
+  const t = BOX.top - inset;
+  const y0 = inset;
+  const y1 = BOX.h - inset;
+  const c = Math.max(0.012, 0.045 - inset);
+  const s = new THREE.Shape();
+  s.moveTo(-b + c, y0);
+  s.lineTo(b - c, y0);
+  s.quadraticCurveTo(b, y0, b - c * 0.17, y0 + c);
+  s.lineTo(t + c * 0.17, y1 - c);
+  s.quadraticCurveTo(t, y1, t - c, y1);
+  s.lineTo(-t + c, y1);
+  s.quadraticCurveTo(-t, y1, -t - c * 0.17, y1 - c);
+  s.lineTo(-b + c * 0.17, y0 + c);
+  s.quadraticCurveTo(-b, y0, -b + c, y0);
+  return s;
+}
+
+/** A tube whose radius follows `radius(t)` along the curve. */
+function taperedTube(curve: THREE.Curve<THREE.Vector3>, segments: number, radial: number, radius: (t: number) => number) {
+  const geo = new THREE.TubeGeometry(curve, segments, 1, radial, false);
+  const pos = geo.attributes.position;
+  const p = new THREE.Vector3();
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    curve.getPointAt(t, p);
+    const r = radius(t);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      pos.setXYZ(k, p.x + (pos.getX(k) - p.x) * r, p.y + (pos.getY(k) - p.y) * r, p.z + (pos.getZ(k) - p.z) * r);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const ARM_LEFT = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.2, 0.22, 0),
+  new THREE.Vector3(-0.245, 0.36, 0),
+  new THREE.Vector3(-0.305, 0.52, 0),
+  new THREE.Vector3(-0.318, 0.68, 0),
+  new THREE.Vector3(-0.29, 0.84, 0),
+  new THREE.Vector3(-0.255, 0.95, 0),
+]);
+const ARM_RIGHT = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.2, 0.22, 0),
+  new THREE.Vector3(0.245, 0.36, 0),
+  new THREE.Vector3(0.288, 0.5, 0),
+  new THREE.Vector3(0.29, 0.64, 0),
+  new THREE.Vector3(0.262, 0.765, 0),
+]);
+const armRadius = (t: number) => 0.033 - 0.012 * t + 0.004 * Math.sin(Math.PI * t);
+
+/** A point on the yoke, given distance along it from its centre and an offset across it. */
+function yokePoint(along: number, up: number, out: number): THREE.Vector3 {
+  const c = Math.cos(YOKE_ANGLE);
+  const s = Math.sin(YOKE_ANGLE);
+  return new THREE.Vector3(along * c - up * s, YOKE.mid + along * s + up * c, YOKE_Z + out);
+}
+
+export function Harp() {
+  const parts = useMemo(() => {
+    const grain = woodGrain();
+    const wood = new THREE.MeshPhysicalMaterial({ map: grain, color: '#9a5f34', roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.4 });
+    // The arms' grain should run along them: tube texture coordinates run u along, v around.
+    const armGrain = woodGrain();
+    armGrain.center.set(0.5, 0.5);
+    armGrain.rotation = Math.PI / 2;
+    const armWood = new THREE.MeshPhysicalMaterial({ map: armGrain, color: '#a5683a', roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.35 });
+    const boardGrain = woodGrain();
+    boardGrain.repeat.set(2, 1);
+    const board = new THREE.MeshStandardMaterial({ map: boardGrain, color: '#e0b27a', roughness: 0.55 });
+    const ebonyGrain = woodGrain();
+    const ebony = new THREE.MeshStandardMaterial({ map: ebonyGrain, color: '#5a3820', roughness: 0.4 });
+    const standGrain = woodGrain();
+    const stand = new THREE.MeshStandardMaterial({ map: standGrain, color: '#7d5233', roughness: 0.6 });
+    const gut = new THREE.MeshPhysicalMaterial({ color: '#f1e6c8', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+    const leather = new THREE.MeshStandardMaterial({ color: '#6e3f22', roughness: 0.75 });
+    const cord = new THREE.MeshStandardMaterial({ color: '#b08a58', roughness: 0.85 });
+    const gold = new THREE.MeshStandardMaterial({ color: '#d4a948', metalness: 0.85, roughness: 0.3 });
+    const hole = new THREE.MeshStandardMaterial({ color: '#160c06', roughness: 1 });
+
+    const box = new THREE.ExtrudeGeometry(boxShape(0), {
+      depth: BOX.depth, bevelEnabled: true, bevelThickness: BOX.bevel, bevelSize: BOX.bevel, bevelSegments: 3, curveSegments: 10,
+    });
+    box.translate(0, BOX.bevel, -BOX.depth / 2);
+    const boardGeo = new THREE.ExtrudeGeometry(boxShape(0.026), { depth: BOARD_T, bevelEnabled: false, curveSegments: 10 });
+    boardGeo.translate(0, BOX.bevel, BOX_FRONT - 0.001);
+    const boardFront = BOX_FRONT - 0.001 + BOARD_T;
+
+    const arms = [taperedTube(ARM_LEFT, 64, 14, armRadius), taperedTube(ARM_RIGHT, 56, 14, armRadius)];
+    // Turned finials on the arm tops, leaning with the arm.
+    const finial = new THREE.LatheGeometry(
+      [[0, 0], [0.02, 0.004], [0.029, 0.022], [0.021, 0.042], [0.009, 0.052], [0.013, 0.06], [0.007, 0.07], [0, 0.072]].map(([r, y]) => new THREE.Vector2(r, y)),
+      24,
+    );
+    const finials = [ARM_LEFT, ARM_RIGHT].map((curve) => {
+      const at = curve.getPointAt(1);
+      const tan = curve.getTangentAt(1);
+      return { at, turn: -Math.atan2(tan.x, tan.y) };
+    });
+
+    // The yoke, its rounded ends, the tuning collars and the cord lashing it to the arms.
+    const yokeLen = (2 * YOKE.half) / Math.cos(YOKE_ANGLE);
+    const yoke = new THREE.CylinderGeometry(YOKE.r, YOKE.r, yokeLen, 20);
+    yoke.rotateZ(Math.PI / 2);
+    const yokeEnd = new THREE.SphereGeometry(YOKE.r * 1.25, 18, 12);
+    const collar = new THREE.CylinderGeometry(YOKE.r * 1.32, YOKE.r * 1.32, 0.016, 18);
+    collar.rotateZ(Math.PI / 2);
+    const lash = new THREE.TorusGeometry(YOKE.r * 1.12, 0.0045, 6, 20);
+    lash.rotateY(Math.PI / 2);
+    const lashAt = [ARM_LEFT, ARM_RIGHT].map((curve) => {
+      // Where the arm passes behind the yoke: the point whose height matches the yoke there.
+      let best = 0;
+      let gap = Infinity;
+      for (let i = 0; i <= 200; i++) {
+        const p = curve.getPointAt(i / 200);
+        const d = Math.abs(p.y - (YOKE.mid + YOKE.slope * p.x));
+        if (d < gap) { gap = d; best = i / 200; }
+      }
+      return curve.getPointAt(best).x / Math.cos(YOKE_ANGLE);
+    });
+
+    // Strings: tailpiece, over the bridge, up to the collars.
+    const tailY = 0.068;
+    const bridgeY = 0.236;
+    const BRIDGE_D = 0.016;
+    const segs: THREE.BufferGeometry[] = [];
+    const collarAt: number[] = [];
+    const pins: THREE.Vector3[] = [];
+    for (let k = 0; k < STRINGS; k++) {
+      const f = k / (STRINGS - 1) - 0.5;
+      const tail = new THREE.Vector3(f * 0.12, tailY, boardFront + 0.019);
+      const bridge = new THREE.Vector3(f * 0.17, bridgeY + 0.009, boardFront + BRIDGE_D);
+      const along = (f * 0.4) / Math.cos(YOKE_ANGLE);
+      collarAt.push(along);
+      const top = yokePoint(along, -YOKE.r * 0.55, YOKE.r * 0.8);
+      segs.push(new THREE.TubeGeometry(new THREE.LineCurve3(tail, bridge), 1, 0.0021, 5));
+      segs.push(new THREE.TubeGeometry(new THREE.LineCurve3(bridge, top), 1, 0.0021, 5));
+      pins.push(tail);
+    }
+    const strings = mergeGeometries(segs);
+    segs.forEach((g) => g.dispose());
+    const pin = new THREE.SphereGeometry(0.0048, 10, 8);
+    const holeDisc = new THREE.CircleGeometry(0.036, 32);
+    const inlay = new THREE.TorusGeometry(0.043, 0.0035, 8, 40);
+    return {
+      grain, armGrain, boardGrain, ebonyGrain, standGrain,
+      wood, armWood, board, ebony, stand, gut, leather, cord, gold, hole,
+      box, boardGeo, boardFront, arms, finial, finials, yoke, yokeEnd, yokeLen, collar, collarAt, lash, lashAt,
+      strings, pin, pins, holeDisc, inlay, tailY, bridgeY, BRIDGE_D,
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      [parts.box, parts.boardGeo, ...parts.arms, parts.finial, parts.yoke, parts.yokeEnd, parts.collar, parts.lash, parts.strings, parts.pin, parts.holeDisc, parts.inlay].forEach((g) => g.dispose());
+      [parts.wood, parts.armWood, parts.board, parts.ebony, parts.stand, parts.gut, parts.leather, parts.cord, parts.gold, parts.hole].forEach((m) => m.dispose());
+      [parts.grain, parts.armGrain, parts.boardGrain, parts.ebonyGrain, parts.standGrain].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+  const yokeCentre = yokePoint(0, 0, 0);
+  const holeY = 0.148;
+  return (
+    <group>
+      {/* The cradle: a base, a low rail in front and a taller one behind. */}
+      <RoundedBox args={[0.86, CRADLE_TOP, 0.34]} radius={0.012} smoothness={3} position={[0, CRADLE_TOP / 2, 0]} material={parts.stand} castShadow receiveShadow />
+      <RoundedBox args={[0.6, 0.032, 0.026]} radius={0.008} smoothness={3} position={[0, CRADLE_TOP + 0.016, BOX_FRONT + 0.013]} material={parts.stand} castShadow receiveShadow />
+      <RoundedBox args={[0.6, 0.085, 0.03]} radius={0.01} smoothness={3} position={[0, CRADLE_TOP + 0.0425, -BOX_FRONT - 0.015]} material={parts.stand} castShadow receiveShadow />
+      <group position={[0, CRADLE_TOP, 0]}>
+        <mesh geometry={parts.box} material={parts.wood} castShadow receiveShadow />
+        <mesh geometry={parts.boardGeo} material={parts.board} receiveShadow />
+        <mesh geometry={parts.holeDisc} material={parts.hole} position={[0, holeY, parts.boardFront + 0.0005]} />
+        <mesh geometry={parts.inlay} material={parts.gold} position={[0, holeY, parts.boardFront + 0.001]} />
+        {parts.arms.map((g, i) => (
+          <mesh key={i} geometry={g} material={parts.armWood} castShadow receiveShadow />
+        ))}
+        {parts.finials.map((f, i) => (
+          <mesh key={i} geometry={parts.finial} material={parts.ebony} position={f.at} rotation={[0, 0, f.turn]} castShadow />
+        ))}
+        <group position={yokeCentre} rotation={[0, 0, YOKE_ANGLE]}>
+          <mesh geometry={parts.yoke} material={parts.armWood} castShadow receiveShadow />
+          {[-1, 1].map((side) => (
+            <mesh key={side} geometry={parts.yokeEnd} material={parts.ebony} position={[(side * parts.yokeLen) / 2, 0, 0]} castShadow />
+          ))}
+          {parts.collarAt.map((x, i) => (
+            <mesh key={i} geometry={parts.collar} material={parts.leather} position={[x, 0, 0]} castShadow />
+          ))}
+          {parts.lashAt.flatMap((x, i) => [-0.012, 0, 0.012].map((d) => (
+            <mesh key={`${i}${d}`} geometry={parts.lash} material={parts.cord} position={[x + d, 0, -0.004]} />
+          )))}
+        </group>
+        <RoundedBox args={[0.2, 0.02, parts.BRIDGE_D]} radius={0.004} smoothness={2} position={[0, parts.bridgeY, parts.boardFront + parts.BRIDGE_D / 2]} material={parts.ebony} castShadow />
+        <RoundedBox args={[0.16, 0.028, 0.016]} radius={0.005} smoothness={2} position={[0, parts.tailY, parts.boardFront + 0.008]} material={parts.ebony} castShadow />
+        {parts.pins.map((p, i) => (
+          <mesh key={i} geometry={parts.pin} material={parts.gold} position={p} />
+        ))}
+        <mesh geometry={parts.strings} material={parts.gut} castShadow />
+      </group>
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -673,6 +894,7 @@ const MODELS: Record<string, ComponentType> = {
   lampstand: Lampstand,
   shofar: Shofar,
   alabaster: AlabasterJar,
+  harp: Harp,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

@@ -106,13 +106,13 @@ describe('plan', () => {
     expect(dayState('2027-01-05', '2027-02-20', false, false)).toBe('open');
     expect(dayState('2027-01-05', '2027-03-01', false, false)).toBe('missed');
     expect(dayState('2027-01-05', '2026-12-10', false, true)).toBe('open');
-    expect(dayState('2027-05-05', '2027-05-05', false, false)).toBe('unwritten');
+    expect(dayState('2027-06-05', '2027-06-05', false, false)).toBe('unwritten');
   });
   it('treats 29 February as a rest day and counts only written days', () => {
     expect(dayState('2028-02-29', '2028-02-29', false, false)).toBe('rest');
     expect(isRestDay('2028-02-29')).toBe(true);
     expect(isRestDay('2028-02-28')).toBe(false);
-    expect(isRestDay('2027-05-05')).toBe(false); // not written yet, so not a rest day
+    expect(isRestDay('2027-06-05')).toBe(false); // not written yet, so not a rest day
     expect(planDays(2028, 2)).toHaveLength(28);
     expect(planDays(2027, 1)).toHaveLength(31);
   });

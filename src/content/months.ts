@@ -3,6 +3,7 @@ import { JANUARY_DAYS, JANUARY_VERSES } from './january';
 import { FEBRUARY_DAYS, FEBRUARY_VERSES } from './february';
 import { MARCH_DAYS, MARCH_VERSES } from './march';
 import { APRIL_DAYS, APRIL_VERSES } from './april';
+import { MAY_DAYS, MAY_VERSES } from './may';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -54,6 +55,8 @@ export const MONTHS: MonthPlan[] = [
     title: '1 Samuel to 1 Kings',
     theme: 'Prophets and kings',
     readings: [r('1SA', 1, 31), r('2SA', 1, 24), r('1KI', 1, 22)],
+    days: MAY_DAYS,
+    memoryVerses: MAY_VERSES,
     artifactId: 'harp',
   },
   {
