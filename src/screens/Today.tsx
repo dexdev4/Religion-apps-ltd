@@ -59,7 +59,7 @@ export default function Today() {
           <div>
             <div className="eyebrow">{beforeLaunch ? 'Starting soon' : 'Coming soon'}</div>
             <h1 className="title-xl">
-              {beforeLaunch ? 'The journey begins on 1 January' : `${monthName(month)}: ${plan.title}`}
+              {beforeLaunch ? 'The journey begins on January 1' : `${monthName(month)}: ${plan.title}`}
             </h1>
           </div>
           {beforeLaunch ? (
@@ -83,7 +83,7 @@ export default function Today() {
   }
 
   const plan = getMonth(focus.month);
-  // Only dates with a written session count: 29 February is a rest day.
+  // Only dates with a written session count: February 29 is a rest day.
   const keys = planDays(focus.year, focus.month);
   const doneCount = keys.filter((k) => days[k]).length;
   const featured = featuredDay(focus, today, days);
@@ -207,7 +207,7 @@ export default function Today() {
           </div>
           {dueVerses > 0 && (
             <Link to="/memorize" className="btn small">
-              Practise
+              Practice
             </Link>
           )}
         </div>
@@ -280,7 +280,7 @@ export function HowItWorks() {
         </p>
         <p style={{ margin: 0 }}>
           <b>Built to stick.</b> Questions you miss come back on later days, and a few key verses each month are
-          practised until you know them by heart.
+          practiced until you know them by heart.
         </p>
         <p style={{ margin: 0 }}>
           <b>A collection to build.</b> Pass each month's review to earn an artifact from that part of the story.

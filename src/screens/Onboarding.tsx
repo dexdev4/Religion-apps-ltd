@@ -30,7 +30,7 @@ export default function Onboarding() {
           <div className="stack">
             <Feature icon={<BookIcon />} title="About ten minutes a day" text="A short summary, a key passage and a quiz on the day's reading." />
             <Feature icon={<RepeatIcon />} title="Made to stick" text="Questions you miss come back on later days, until you've got them." />
-            <Feature icon={<BookmarkIcon />} title="The verses that matter" text="A few key verses each month, practised until you know them by heart." />
+            <Feature icon={<BookmarkIcon />} title="The verses that matter" text="A few key verses each month, practiced until you know them by heart." />
             <Feature icon={<GemIcon />} title="A collection to build" text="Pass each month's review to earn an artifact from that part of the story." />
           </div>
           <div className="grow" />

@@ -68,7 +68,7 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 
-// 2. A daily session on 1 January.
+// 2. A daily session on January 1.
 {
   const page = await newPage({ state: { ...base, settings: settings({ dateOverride: '2027-01-01' }) } });
   await go(page, '/session/2027-01-01');
@@ -193,7 +193,7 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 {
-  // 29 February 2028, with a few earlier February days still to do.
+  // February 29, 2028, with a few earlier February days still to do.
   const days = {};
   for (let d = 1; d <= 28; d++) {
     if (d === 9 || d === 23) continue;

@@ -198,7 +198,7 @@ export function MemorizeVerse() {
                 Recite from memory
               </button>
               <button className="btn block" onClick={() => setMode('learn')}>
-                Practise step by step
+                Practice step by step
               </button>
             </>
           ) : (

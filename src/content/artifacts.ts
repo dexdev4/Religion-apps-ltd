@@ -7,7 +7,7 @@ export const ARTIFACTS: Artifact[] = [
     month: 1,
     name: 'Tablets of the Law',
     description:
-      'Two tablets of stone "written with God\'s finger" and given to Moses on Mount Sinai. Moses broke the first pair when he found Israel worshipping the golden calf, and God gave the covenant again on a second pair. They were later kept inside the Ark of the Covenant.',
+      'Two tablets of stone "written with God\'s finger" and given to Moses on Mount Sinai. Moses broke the first pair when he found Israel worshiping the golden calf, and God gave the covenant again on a second pair. They were later kept inside the Ark of the Covenant.',
     refs: ['EXO 31:18', 'EXO 32:19', 'EXO 34:1', 'DEU 10:1-5'],
     modeled: true,
   },

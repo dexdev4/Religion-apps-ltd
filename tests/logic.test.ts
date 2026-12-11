@@ -120,7 +120,7 @@ describe('plan', () => {
     }
     expect(dayState('2027-12-05', '2027-12-05', false, false)).toBe('today');
   });
-  it('treats 29 February as a rest day and counts only written days', () => {
+  it('treats February 29 as a rest day and counts only written days', () => {
     expect(dayState('2028-02-29', '2028-02-29', false, false)).toBe('rest');
     expect(isRestDay('2028-02-29')).toBe(true);
     expect(isRestDay('2028-02-28')).toBe(false);

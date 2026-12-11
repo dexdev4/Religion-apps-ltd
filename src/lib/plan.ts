@@ -19,7 +19,7 @@ export function isWritten(month: number): boolean {
 }
 
 /**
- * A date in a written month that has no reading of its own, such as 29 February.
+ * A date in a written month that has no reading of its own, such as February 29.
  * It is a day to catch up or rest, and it never costs a streak.
  */
 export function isRestDay(key: DayKey): boolean {
@@ -70,7 +70,7 @@ export function monthDays(year: number, month: number): DayKey[] {
   return Array.from({ length: n }, (_, i) => makeKey(year, month, i + 1));
 }
 
-/** The dates in a month that have a written session (so not 29 February). */
+/** The dates in a month that have a written session (so not February 29). */
 export function planDays(year: number, month: number): DayKey[] {
   return monthDays(year, month).filter((k) => dayPlanFor(k));
 }

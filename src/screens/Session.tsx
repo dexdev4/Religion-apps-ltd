@@ -277,7 +277,7 @@ function VerseStep({ task, onDone, onSkip }: { task: VerseTask; onDone: (passed:
 function DoneStep({ date, day, score, streak }: { date: string; day: number; score: { correct: number; total: number }; streak: number }) {
   const navigate = useNavigate();
   const { year, month } = parts(date);
-  // The next session, stepping over a rest day such as 29 February.
+  // The next session, stepping over a rest day such as February 29.
   const next = isRestDay(addDays(date, 1)) ? addDays(date, 2) : addDays(date, 1);
   const nextPlan = dayPlanFor(next);
   const canon = useStore((s) => s.settings.canon);

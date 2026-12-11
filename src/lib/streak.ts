@@ -1,6 +1,6 @@
 // Streaks count consecutive days with a finished daily session.
 // Up to two missed days in each calendar month are forgiven. Today does not break a
-// streak until it is over. Rest days (dates with no reading, like 29 February) are
+// streak until it is over. Rest days (dates with no reading, like February 29) are
 // passed over: they neither add to a streak nor use up a grace day.
 
 import { addDays, monthKey, type DayKey } from './dates';
