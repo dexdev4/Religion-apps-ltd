@@ -6,6 +6,7 @@ import { APRIL_DAYS, APRIL_VERSES } from './april';
 import { MAY_DAYS, MAY_VERSES } from './may';
 import { JUNE_DAYS, JUNE_VERSES } from './june';
 import { JULY_DAYS, JULY_VERSES } from './july';
+import { AUGUST_DAYS, AUGUST_VERSES } from './august';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -88,6 +89,8 @@ export const MONTHS: MonthPlan[] = [
     theme: 'Prayer and wisdom',
     readings: [r('PSA', 42, 150), r('PRO', 1, 31), r('WIS', 1, 19)],
     artifactId: 'censer',
+    days: AUGUST_DAYS,
+    memoryVerses: AUGUST_VERSES,
   },
   {
     month: 9,

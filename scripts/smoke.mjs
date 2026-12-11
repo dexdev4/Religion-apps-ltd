@@ -353,6 +353,39 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await protestant.context().close();
 }
 
+// 12. August: a Wisdom day for Catholic and Protestant readers, the censer, and Wisdom in the reader.
+{
+  const reviews = {
+    '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+    '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+    '2027-03': { best: 71, tier: 'bronze', takenOn: '2027-03-30', attempts: 1 },
+    '2027-04': { best: 100, tier: 'gold', takenOn: '2027-04-29', attempts: 1 },
+    '2027-05': { best: 90, tier: 'gold', takenOn: '2027-05-30', attempts: 1 },
+    '2027-06': { best: 93, tier: 'gold', takenOn: '2027-06-29', attempts: 1 },
+    '2027-07': { best: 86, tier: 'silver', takenOn: '2027-07-30', attempts: 1 },
+    '2027-08': { best: 94, tier: 'gold', takenOn: '2027-08-28', attempts: 1 },
+  };
+  const page = await newPage({ state: { ...base, reviews, settings: settings({ dateOverride: '2027-08-29' }) } });
+  await go(page, '/');
+  await shot(page, '57-today-august-catholic', true);
+  await go(page, '/session/2027-08-29');
+  await shot(page, '58-session-august-catholic', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '60-collection-eight-earned', true);
+  await go(page, '/collection/8');
+  await page.waitForTimeout(2500);
+  await shot(page, '61-collection-censer');
+  await go(page, '/read/WIS/7');
+  await shot(page, '62-reader-wisdom-7');
+  await page.context().close();
+
+  const protestant = await newPage({ state: { ...base, reviews, settings: settings({ canon: 'protestant', dateOverride: '2027-08-29' }) } });
+  await go(protestant, '/session/2027-08-29');
+  await shot(protestant, '59-session-august-protestant', true);
+  await protestant.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 

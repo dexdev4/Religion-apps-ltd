@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tier } from '../lib/plan';
-import { alabasterTexture, glow, hammered, hornTexture, parchmentTexture, scrollSheet, tabletFace, woodGrain } from './textures';
+import { hashString, rng } from '../lib/random';
+import { alabasterTexture, censerPierce, glow, hammered, hornTexture, parchmentTexture, scrollSheet, smokePuff, tabletFace, woodGrain } from './textures';
 
 /** Soft studio lighting from a generated room, so reflections work offline. */
 export function StudioEnvironment({ intensity = 1 }: { intensity?: number }) {
@@ -1302,6 +1303,261 @@ export function Scroll() {
   );
 }
 
+// ---------- Incense censer ----------
+// Psalm 141:2: "Let my prayer be set before you like incense." A golden thurible with a pierced
+// lid, hung on chains from a bronze stand, with embers glowing inside and smoke rising from it.
+
+/** Heights on the thurible, measured from the bottom of its foot. */
+const THURIBLE = { rim: 0.205, band: 0.226, shoulder: 0.358, turret: 0.43, finial: 0.506 };
+const LUG = { r: 0.168, y: 0.2, size: 0.012 };
+const CHAIN_CAP = 0.795;
+const TOP_RING = { y: 0.862, r: 0.02, tube: 0.004 };
+/** Height on the thurible where its top ring rests in the stand's eye: the point it swings from. */
+const HANG = TOP_RING.y + TOP_RING.r - TOP_RING.tube;
+/** Where that point is on the stand. */
+const PIVOT = new THREE.Vector3(0.19, 0.953, 0);
+const POLE_X = -0.23;
+const SMOKE_N = 28;
+const SMOKE_LIFE = 5;
+
+/** A straight chain of interlocking oval links from `a` to `b`. */
+function chainGeometry(a: THREE.Vector3, b: THREE.Vector3, size = 0.0072, wire = 0.0017): THREE.BufferGeometry {
+  const link = new THREE.TorusGeometry(size, wire, 6, 16);
+  link.scale(0.72, 1.3, 1);
+  const dir = b.clone().sub(a);
+  const n = Math.max(2, Math.round(dir.length() / (2 * (1.3 * size - wire))));
+  const pitch = dir.length() / n;
+  dir.normalize();
+  const align = new THREE.Quaternion().setFromUnitVectors(UP, dir);
+  const twist = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2);
+  const links: THREE.BufferGeometry[] = [];
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) {
+    const q = i % 2 ? align.clone().multiply(twist) : align;
+    m.compose(a.clone().addScaledVector(dir, pitch * (i + 0.5)), q, new THREE.Vector3(1, 1, 1));
+    links.push(link.clone().applyMatrix4(m));
+  }
+  link.dispose();
+  const merged = mergeGeometries(links)!;
+  links.forEach((g) => g.dispose());
+  return merged;
+}
+
+/** Where the incense smoke leaves the lid, given the swing angle. */
+function smokeSource(angle: number, target: THREE.Vector3): THREE.Vector3 {
+  const down = HANG - THURIBLE.turret + 0.01;
+  return target.set(PIVOT.x + Math.sin(angle) * down, PIVOT.y - Math.cos(angle) * down, 0);
+}
+
+const swingAngle = (t: number) => 0.045 * Math.sin(t * 1.7);
+
+export function Censer() {
+  const parts = useMemo(() => {
+    const bump = hammered();
+    bump.repeat.set(4, 1);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    const gold = new THREE.MeshStandardMaterial({ color: '#e0ad4c', metalness: 1, roughness: 0.26, bumpMap: bump, bumpScale: 0.6 });
+    const chainGold = new THREE.MeshStandardMaterial({ color: '#d9a646', metalness: 1, roughness: 0.3 });
+    const domeAlpha = censerPierce(true);
+    const turretAlpha = censerPierce(false);
+    const pierced = (alphaMap: THREE.Texture) =>
+      new THREE.MeshStandardMaterial({ color: '#e0ad4c', metalness: 1, roughness: 0.28, alphaMap, alphaTest: 0.5, side: THREE.DoubleSide });
+    const domeMat = pierced(domeAlpha);
+    const turretMat = pierced(turretAlpha);
+    const bronze = new THREE.MeshStandardMaterial({ color: '#6e5232', metalness: 1, roughness: 0.42 });
+
+    // Foot, stem with a knop, and bowl, with the bowl's inside turned back down to the coals.
+    const body = lathe([
+      [0.001, 0], [0.074, 0], [0.08, 0.005], [0.079, 0.013], [0.066, 0.02], [0.048, 0.028], [0.036, 0.042],
+      [0.03, 0.058], [0.038, 0.064], [0.043, 0.072], [0.038, 0.08], [0.03, 0.086], [0.042, 0.096], [0.07, 0.106],
+      [0.1, 0.118], [0.128, 0.136], [0.146, 0.158], [0.153, 0.18], [0.158, 0.192], [0.164, 0.198], [0.164, THURIBLE.rim],
+      [0.15, THURIBLE.rim], [0.146, 0.19], [0.132, 0.165], [0.1, 0.142], [0.001, 0.13],
+    ], 64);
+    // A moulded band the lid sits on, the pierced dome, a shoulder, the pierced turret and a little cupola.
+    const band = lathe([
+      [0.15, THURIBLE.rim], [0.16, THURIBLE.rim + 0.002], [0.162, 0.212], [0.16, 0.22], [0.156, THURIBLE.band], [0.15, THURIBLE.band],
+    ], 64);
+    const domePts: [number, number][] = [];
+    for (let i = 0; i <= 18; i++) {
+      const a = (i / 18) * (Math.PI / 2);
+      domePts.push([0.07 + 0.084 * Math.cos(a), THURIBLE.band - 0.002 + (THURIBLE.shoulder - THURIBLE.band + 0.002) * Math.sin(a)]);
+    }
+    const dome = lathe(domePts, 72);
+    const shoulder = lathe([
+      [0.07, THURIBLE.shoulder - 0.004], [0.079, THURIBLE.shoulder], [0.078, THURIBLE.shoulder + 0.009], [0.06, THURIBLE.shoulder + 0.013],
+    ], 48);
+    const turret = lathe([[0.056, THURIBLE.shoulder + 0.01], [0.056, THURIBLE.turret]], 48);
+    const cupola = lathe([
+      [0.066, THURIBLE.turret - 0.002], [0.068, 0.434], [0.062, 0.441], [0.046, 0.455], [0.03, 0.466], [0.016, 0.474],
+      [0.012, 0.481], [0.017, 0.488], [0.012, 0.494], [0.004, 0.497],
+    ], 48);
+    const finial = new THREE.TorusGeometry(0.01, 0.0028, 8, 20);
+    finial.translate(0, THURIBLE.finial, 0);
+    // Three lugs on the rim for the chains that carry the bowl.
+    const lugAngles = [Math.PI / 2, Math.PI / 2 + (2 * Math.PI) / 3, Math.PI / 2 + (4 * Math.PI) / 3];
+    const lugs = mergeGeometries(
+      lugAngles.map((a) => {
+        const g = new THREE.TorusGeometry(LUG.size, 0.0034, 8, 18);
+        g.rotateY(-a);
+        g.translate(Math.cos(a) * LUG.r, LUG.y, Math.sin(a) * LUG.r);
+        return g;
+      }),
+    )!;
+    // The chain cap that gathers the chains, and the ring above it.
+    const cap = lathe([
+      [0.001, CHAIN_CAP], [0.03, CHAIN_CAP], [0.034, CHAIN_CAP + 0.006], [0.031, CHAIN_CAP + 0.015], [0.02, CHAIN_CAP + 0.025],
+      [0.01, CHAIN_CAP + 0.031], [0.007, CHAIN_CAP + 0.04], [0.009, CHAIN_CAP + 0.044], [0.001, CHAIN_CAP + 0.046],
+    ], 40);
+    const ring = new THREE.TorusGeometry(TOP_RING.r, TOP_RING.tube, 10, 32);
+    ring.rotateY(Math.PI / 2);
+    ring.translate(0, TOP_RING.y, 0);
+    const chains = mergeGeometries([
+      ...lugAngles.map((a) =>
+        chainGeometry(
+          new THREE.Vector3(Math.cos(a) * LUG.r, LUG.y + LUG.size, Math.sin(a) * LUG.r),
+          new THREE.Vector3(Math.cos(a) * 0.026, CHAIN_CAP + 0.002, Math.sin(a) * 0.026),
+        ),
+      ),
+      chainGeometry(new THREE.Vector3(0, THURIBLE.finial + 0.009, 0), new THREE.Vector3(0, CHAIN_CAP + 0.004, 0)),
+    ])!;
+
+    // Embers: a mound of rough coals with grains of incense on them.
+    const coal = new THREE.IcosahedronGeometry(0.024, 0);
+    const coalMat = new THREE.MeshStandardMaterial({ color: '#2a1c14', roughness: 0.95, emissive: '#ff5a1c', emissiveIntensity: 1.4 });
+    const rand = rng(hashString('embers'));
+    const coals = Array.from({ length: 11 }, (_, i) => {
+      const a = i * 2.4 + rand();
+      const d = i === 0 ? 0 : 0.035 + rand() * 0.06;
+      return {
+        position: [Math.cos(a) * d, 0.142 + (0.1 - d) * 0.25 + rand() * 0.01, Math.sin(a) * d] as [number, number, number],
+        rotation: [rand() * 3, rand() * 3, rand() * 3] as [number, number, number],
+        scale: 0.7 + rand() * 0.5,
+      };
+    });
+    const ember = new THREE.SpriteMaterial({
+      map: glow(), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    });
+
+    // The stand: a weighted foot, and a pole that curves over into an arm with an eye at its tip.
+    const foot = lathe([
+      [0.001, 0], [0.12, 0], [0.125, 0.007], [0.12, 0.018], [0.094, 0.028], [0.056, 0.038], [0.034, 0.052],
+      [0.024, 0.07], [0.028, 0.08], [0.02, 0.09], [0.0145, 0.096],
+    ], 48);
+    foot.translate(POLE_X, 0, 0);
+    const armCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POLE_X, 0.09, 0),
+      new THREE.Vector3(POLE_X, 0.5, 0),
+      new THREE.Vector3(POLE_X, 0.84, 0),
+      new THREE.Vector3(POLE_X + 0.02, 0.928, 0),
+      new THREE.Vector3(POLE_X + 0.085, 0.978, 0),
+      new THREE.Vector3(POLE_X + 0.2, 0.994, 0),
+      new THREE.Vector3(0.09, 0.99, 0),
+      new THREE.Vector3(PIVOT.x + 0.03, 0.986, 0),
+    ]);
+    const arm = taperedTube(armCurve, 160, 14, (t) => 0.0135 - 0.0035 * t);
+    // A turned collar partway up the pole.
+    const knop = lathe([
+      [0.013, -0.03], [0.018, -0.024], [0.021, -0.012], [0.026, -0.004], [0.026, 0.004], [0.021, 0.012], [0.018, 0.024], [0.013, 0.03],
+    ], 32);
+    knop.translate(POLE_X, 0.56, 0);
+    const tip = lathe([[0.001, -0.012], [0.008, -0.009], [0.012, 0], [0.009, 0.01], [0.001, 0.014]], 24);
+    tip.rotateZ(-Math.PI / 2);
+    tip.translate(PIVOT.x + 0.032, 0.986, 0);
+    const eyeR = 0.016;
+    const eye = new THREE.TorusGeometry(eyeR, 0.004, 10, 28);
+    eye.translate(PIVOT.x, PIVOT.y + eyeR - 0.004, 0);
+
+    const puff = smokePuff();
+    const smoke = Array.from({ length: SMOKE_N }, () =>
+      new THREE.SpriteMaterial({ map: puff, color: '#e4ddd2', transparent: true, opacity: 0, depthWrite: false }),
+    );
+    const seeds = Array.from({ length: SMOKE_N }, (_, i) => ({ phase: i / SMOKE_N, drift: rand() * Math.PI * 2, spin: rand() - 0.5 }));
+
+    return {
+      bump, gold, chainGold, domeAlpha, turretAlpha, domeMat, turretMat, bronze, body, band, dome, shoulder, turret, cupola,
+      finial, lugs, cap, ring, chains, coal, coalMat, coals, ember, foot, arm, knop, tip, eye, puff, smoke, seeds,
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const p = parts;
+      [p.body, p.band, p.dome, p.shoulder, p.turret, p.cupola, p.finial, p.lugs, p.cap, p.ring, p.chains, p.coal, p.foot, p.arm, p.knop, p.tip, p.eye]
+        .forEach((g) => g.dispose());
+      [p.gold, p.chainGold, p.domeMat, p.turretMat, p.bronze, p.coalMat, p.ember, ...p.smoke].forEach((m) => m.dispose());
+      p.ember.map?.dispose();
+      [p.bump, p.domeAlpha, p.turretAlpha, p.puff].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+
+  const swing = useRef<THREE.Group>(null);
+  const light = useRef<THREE.PointLight>(null);
+  const puffs = useRef<(THREE.Sprite | null)[]>([]);
+  // Each puff remembers where the lid was when it was released, so the plume trails the swing.
+  const born = useMemo(() => parts.seeds.map(() => ({ cycle: -1, at: new THREE.Vector3() })), [parts]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const angle = swingAngle(t);
+    if (swing.current) swing.current.rotation.z = angle;
+    const heat = 1 + 0.12 * Math.sin(t * 3.1) + 0.07 * Math.sin(t * 7.7);
+    parts.coalMat.emissiveIntensity = 1.3 * heat;
+    if (light.current) light.current.intensity = 0.32 * heat;
+    puffs.current.forEach((s, i) => {
+      if (!s) return;
+      const seed = parts.seeds[i];
+      const life = t / SMOKE_LIFE + seed.phase;
+      const cycle = Math.floor(life);
+      const age = life - cycle;
+      const b = born[i];
+      if (b.cycle !== cycle) {
+        b.cycle = cycle;
+        smokeSource(swingAngle(t - age * SMOKE_LIFE), b.at);
+      }
+      const rise = Math.pow(age, 0.8) * 0.5;
+      const sway = Math.sin(age * 4 + seed.drift) * 0.035 * age + 0.05 * age * age;
+      s.position.set(b.at.x + sway, b.at.y + rise, b.at.z + Math.cos(age * 3 + seed.drift) * 0.02 * age);
+      s.scale.setScalar(0.06 + 0.3 * age);
+      const m = parts.smoke[i];
+      m.opacity = 0.75 * smooth(0, 0.12, age) * Math.pow(1 - age, 1.3);
+      m.rotation = seed.drift + seed.spin * age * 2;
+    });
+  });
+
+  return (
+    <group scale={1.12}>
+      <mesh geometry={parts.foot} material={parts.bronze} castShadow receiveShadow />
+      <mesh geometry={parts.arm} material={parts.bronze} castShadow />
+      <mesh geometry={parts.knop} material={parts.bronze} castShadow />
+      <mesh geometry={parts.tip} material={parts.bronze} castShadow />
+      <mesh geometry={parts.eye} material={parts.bronze} castShadow />
+      <group position={PIVOT} ref={swing}>
+        <group position={[0, -HANG, 0]}>
+          <mesh geometry={parts.body} material={parts.gold} castShadow receiveShadow />
+          <mesh geometry={parts.band} material={parts.gold} castShadow />
+          <mesh geometry={parts.dome} material={parts.domeMat} castShadow />
+          <mesh geometry={parts.shoulder} material={parts.gold} castShadow />
+          <mesh geometry={parts.turret} material={parts.turretMat} castShadow />
+          <mesh geometry={parts.cupola} material={parts.gold} castShadow />
+          <mesh geometry={parts.finial} material={parts.chainGold} />
+          <mesh geometry={parts.lugs} material={parts.chainGold} />
+          <mesh geometry={parts.cap} material={parts.gold} castShadow />
+          <mesh geometry={parts.ring} material={parts.chainGold} castShadow />
+          <mesh geometry={parts.chains} material={parts.chainGold} castShadow />
+          {parts.coals.map((c, i) => (
+            <mesh key={i} geometry={parts.coal} material={parts.coalMat} position={c.position} rotation={c.rotation} scale={c.scale} />
+          ))}
+          <sprite material={parts.ember} position={[0, 0.2, 0]} scale={0.22} renderOrder={2} />
+          <pointLight ref={light} position={[0, 0.2, 0]} intensity={0.32} distance={0.32} decay={2} color="#ff7a2e" />
+        </group>
+      </group>
+      {parts.smoke.map((m, i) => (
+        <sprite key={i} ref={(s) => { puffs.current[i] = s; }} material={m} scale={0.05} renderOrder={4} />
+      ))}
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -1351,6 +1607,7 @@ const MODELS: Record<string, ComponentType> = {
   harp: Harp,
   crown: Crown,
   scroll: Scroll,
+  censer: Censer,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

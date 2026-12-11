@@ -69,9 +69,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'censer',
     month: 8,
     name: 'Incense Censer',
-    description: '"Let my prayer be set before you like incense."',
-    refs: ['PSA 141:2'],
-    modeled: false,
+    description:
+      'Every morning and evening a priest burned "incense of sweet spices" on the golden altar before the veil, "a perpetual incense before the LORD throughout your generations." The psalmist asked that his own prayer rise the same way: "Let my prayer be set before you like incense; the lifting up of my hands like the evening sacrifice." When a plague broke out in the desert, Aaron took his censer and "ran into the middle of the assembly... He stood between the dead and the living; and the plague was stayed." And in John\'s vision of heaven an angel stands at the altar "having a golden censer," and "the smoke of the incense, with the prayers of the saints, went up before God."',
+    refs: ['PSA 141:2', 'EXO 30:7-8', 'NUM 16:46-48', 'REV 8:3-4'],
+    modeled: true,
   },
   {
     id: 'anchor',

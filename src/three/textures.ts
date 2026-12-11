@@ -425,3 +425,82 @@ export function scrollSheet(aspect: number, from: number, to: number): THREE.Can
   tex.anisotropy = 8;
   return tex;
 }
+
+/** A pointed arch window, in canvas pixels: centre x, bottom y, width and height. */
+function pointedArch(ctx: CanvasRenderingContext2D, cx: number, bottom: number, w: number, h: number) {
+  const r = w; // equilateral arch: each side is an arc of radius w
+  const spring = bottom - h + w * 0.87;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, bottom);
+  ctx.lineTo(cx - w / 2, spring);
+  ctx.arc(cx + w / 2, spring, r, Math.PI, Math.PI + Math.PI / 3, false);
+  ctx.arc(cx - w / 2, spring, r, -Math.PI / 3, 0, false);
+  ctx.lineTo(cx + w / 2, bottom);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/**
+ * Alpha map for a censer lid's openwork: white is metal, black is a hole. Laid out with u around
+ * the lid and v from its lower edge (0) to its upper edge (1). `dome` has two rows of openings,
+ * otherwise one row of tall windows for the little turret on top.
+ */
+export function censerPierce(dome: boolean): THREE.CanvasTexture {
+  const W = 1024;
+  const H = dome ? 512 : 256;
+  const [c, ctx] = canvas(W, H);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+  const y = (v: number) => (1 - v) * H;
+  if (dome) {
+    const n = 12;
+    for (let k = 0; k < n; k++) {
+      const u = ((k + 0.5) / n) * W;
+      pointedArch(ctx, u, y(0.12), W * 0.036, H * 0.46);
+      // A small round hole between each pair of windows, and a quatrefoil above.
+      const u2 = (k / n) * W;
+      for (const dx of [0, W]) {
+        ctx.beginPath();
+        ctx.arc(u2 + dx, y(0.3), W * 0.009, 0, Math.PI * 2);
+        ctx.fill();
+        for (let q = 0; q < 4; q++) {
+          const a = (q * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.ellipse(u2 + dx + Math.cos(a) * W * 0.011, y(0.8) + Math.sin(a) * H * 0.035, W * 0.009, H * 0.03, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  } else {
+    const n = 6;
+    for (let k = 0; k < n; k++) pointedArch(ctx, ((k + 0.5) / n) * W, y(0.14), W * 0.075, H * 0.72);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** A soft, irregular puff of smoke, white with alpha. */
+export function smokePuff(): THREE.CanvasTexture {
+  const S = 128;
+  const [c, ctx] = canvas(S, S);
+  const rand = seeded('smoke');
+  for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = rand() * S * 0.16;
+    const x = S / 2 + Math.cos(a) * d;
+    const yy = S / 2 + Math.sin(a) * d;
+    const r = S * (0.2 + rand() * 0.16);
+    const g = ctx.createRadialGradient(x, yy, 0, x, yy, r);
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+    g.addColorStop(0.55, 'rgba(255, 255, 255, 0.12)');
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
