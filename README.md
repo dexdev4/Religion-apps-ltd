@@ -12,7 +12,7 @@
 - Streaks (two missed days a month won't break one), a calendar, and progress for the year.
 - Works offline and installs as an app (PWA). There are no accounts: progress stays on the device, with backup and restore in Settings.
 
-**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith), July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees), August (Psalms 42–150 and Proverbs, with Wisdom), September (1 Corinthians to Revelation) and October (Ecclesiastes to Jeremiah, with Sirach): 304 days, 1,894 questions (1,764 for Protestant readers), 54 memory verses, and ten artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown, the Scroll of the Law, the Incense Censer, the Anchor of Hope and the Potter's Vessel. The other two months are planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
+**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith), July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees), August (Psalms 42–150 and Proverbs, with Wisdom), September (1 Corinthians to Revelation), October (Ecclesiastes to Jeremiah, with Sirach) and November (Lamentations to Malachi, with Baruch): 334 days, 2,079 questions (1,939 for Protestant readers), 60 memory verses, and eleven artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown, the Scroll of the Law, the Incense Censer, the Anchor of Hope, the Potter's Vessel and the Plumb Line. The other month, December, is planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
 
 ## The plan
 
@@ -31,7 +31,7 @@
 | November | Lamentations, Baruch*, Ezekiel, Daniel, the twelve minor prophets |
 | December | Matthew, Mark, Luke (Advent and Christmas) |
 
-\* Catholic Bibles only. On days with one of these readings, Catholic readers get an extra paragraph and two extra questions about it; the shared summary, key passage and memory verses come from books in both Bibles, and lesson questions stay on ground both traditions share. Catholic readers read Esther and Daniel in their longer Greek form; questions on those books quote the Hebrew text both editions share.
+\* Catholic Bibles only. On days with one of these readings, Catholic readers get an extra paragraph and two extra questions about it; the shared summary, key passage and memory verses come from books in both Bibles, and lesson questions stay on ground both traditions share. Catholic readers read Esther and Daniel in their longer Greek form; shared questions on those books quote the Hebrew text both editions share, and on the first and last Daniel days Catholic readers also get a paragraph and two questions on the Greek sections.
 
 ## Bible text
 
@@ -58,7 +58,7 @@ Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). Th
 
 ### Layout
 
-- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `october.ts`, written with the builders in `helpers.ts`), and the artifacts
+- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `november.ts`, written with the builders in `helpers.ts`), and the artifacts
 - `src/lib/`: dates, Bible text access, spaced repetition, memory practice, streaks, plan rules and the store
 - `src/screens/`, `src/components/`: the interface
 - `src/three/`: the collection cabinet and artifact models

@@ -96,9 +96,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'plumbline',
     month: 11,
     name: 'Plumb Line',
-    description: 'Amos saw the Lord standing beside a wall with a plumb line in his hand.',
-    refs: ['AMO 7:7-8'],
-    modeled: false,
+    description:
+      'Amos was shown a vision: "behold, the Lord stood beside a wall made by a plumb line, with a plumb line in his hand." "Amos, what do you see?" "A plumb line." "Behold, I will set a plumb line in the middle of my people Israel." A weight on a cord does not flatter: it shows whether a wall is true. Isaiah hears God say, "I will make justice the measuring line, and righteousness the plumb line," beside "a precious cornerstone of a sure foundation." And when the exiles rebuilt the temple, Zechariah saw the same tool as a sign of hope: "who despises the day of small things? For these seven shall rejoice, and shall see the plumb line in the hand of Zerubbabel." Here a corner of dressed stone is raised true to the line, and a bronze bob hangs beside it.',
+    refs: ['AMO 7:7-8', 'ISA 28:16-17', 'ZEC 4:10'],
+    modeled: true,
   },
   {
     id: 'magi',

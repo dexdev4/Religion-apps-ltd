@@ -86,12 +86,16 @@ for (const month of written) {
       }
     });
 
-    it('Catholic-only paragraphs and questions appear exactly on days with a Catholic-only reading', () => {
+    it('Catholic-only paragraphs and questions appear on days with a Catholic-only reading, and nowhere else', () => {
       for (const d of days) {
         const own = d.readings.some((r) => getBook(r.book)?.canon === 'catholic');
-        expect(!!d.catholicSummary, `day ${d.day} catholicSummary`).toBe(own);
+        // Catholic readers read Esther and Daniel in their longer Greek editions, so those days may (but need not)
+        // add a paragraph and questions on the Greek sections.
+        const greek = d.readings.some((r) => editionFor(r.book, 'catholic') !== r.book);
+        const hasSummary = !!d.catholicSummary;
+        if (own || !greek) expect(hasSummary, `day ${d.day} catholicSummary`).toBe(own);
         if (d.catholicSummary) expect(d.catholicSummary.length).toBe(1);
-        expect(d.questions.some((q) => q.canon === 'catholic'), `day ${d.day} Catholic questions`).toBe(own);
+        expect(d.questions.some((q) => q.canon === 'catholic'), `day ${d.day} Catholic questions`).toBe(hasSummary);
         // Shared content must not lean on the Catholic-only book: its key passage is in both canons.
         // Esther and Daniel count, since Catholic readers read them in their longer Greek editions.
         const kp = d.keyPassage.split(' ')[0];

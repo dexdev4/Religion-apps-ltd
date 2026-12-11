@@ -9,6 +9,7 @@ import { JULY_DAYS, JULY_VERSES } from './july';
 import { AUGUST_DAYS, AUGUST_VERSES } from './august';
 import { SEPTEMBER_DAYS, SEPTEMBER_VERSES } from './september';
 import { OCTOBER_DAYS, OCTOBER_VERSES } from './october';
+import { NOVEMBER_DAYS, NOVEMBER_VERSES } from './november';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -127,6 +128,8 @@ export const MONTHS: MonthPlan[] = [
       r('ZEP', 1, 3), r('HAG', 1, 2), r('ZEC', 1, 14), r('MAL', 1, 4),
     ],
     artifactId: 'plumbline',
+    days: NOVEMBER_DAYS,
+    memoryVerses: NOVEMBER_VERSES,
   },
   {
     month: 12,

@@ -456,6 +456,43 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await protestant.context().close();
 }
 
+// 15. November: a Daniel day, where Catholic readers also read the song of the three young men in the furnace and
+// Protestants do not, the plumb line, and Amos 7 in the reader.
+{
+  const reviews = {
+    '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+    '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+    '2027-03': { best: 71, tier: 'bronze', takenOn: '2027-03-30', attempts: 1 },
+    '2027-04': { best: 100, tier: 'gold', takenOn: '2027-04-29', attempts: 1 },
+    '2027-05': { best: 90, tier: 'gold', takenOn: '2027-05-30', attempts: 1 },
+    '2027-06': { best: 93, tier: 'gold', takenOn: '2027-06-29', attempts: 1 },
+    '2027-07': { best: 86, tier: 'silver', takenOn: '2027-07-30', attempts: 1 },
+    '2027-08': { best: 94, tier: 'gold', takenOn: '2027-08-28', attempts: 1 },
+    '2027-09': { best: 97, tier: 'gold', takenOn: '2027-09-28', attempts: 1 },
+    '2027-10': { best: 92, tier: 'gold', takenOn: '2027-10-30', attempts: 1 },
+    '2027-11': { best: 89, tier: 'silver', takenOn: '2027-11-29', attempts: 1 },
+  };
+  const page = await newPage({ state: { ...base, reviews, settings: settings({ dateOverride: '2027-11-15' }) } });
+  await go(page, '/');
+  await shot(page, '75-today-november', true);
+  await go(page, '/session/2027-11-15');
+  await shot(page, '76-session-november-catholic', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '78-collection-eleven-earned', true);
+  await go(page, '/collection/11');
+  await page.waitForTimeout(2500);
+  await shot(page, '79-collection-plumbline');
+  await go(page, '/read/AMO/7');
+  await shot(page, '80-reader-amos-7');
+  await page.context().close();
+
+  const protestant = await newPage({ state: { ...base, reviews, settings: settings({ canon: 'protestant', dateOverride: '2027-11-15' }) } });
+  await go(protestant, '/session/2027-11-15');
+  await shot(protestant, '77-session-november-protestant', true);
+  await protestant.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 

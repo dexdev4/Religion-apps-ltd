@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tier } from '../lib/plan';
 import { hashString, rng } from '../lib/random';
@@ -2072,6 +2073,263 @@ export function PottersVessel() {
   );
 }
 
+// ---------- The plumb line ----------
+// Amos 7:7-8: "the Lord stood beside a wall made by a plumb line, with a plumb line in his hand." A corner of dressed
+// limestone, its blocks cut with drafted margins like the royal masonry of Samaria, is being raised the way masons
+// raise a wall: the corner first, true to the line, with the courses stepping down behind it. A beam laid on the top
+// course and weighted with a field stone holds a linen cord, and a bronze bob hangs a hand's breadth from the
+// corner's face, showing it upright. A spare block with a chisel on it, and a mallet, wait on the base.
+
+const PLUMB_BASE = { w: 1.12, h: 0.05, d: 0.5 };
+const WALL = { right: 0.12, z: -0.07, d: 0.2, joint: 0.005 };
+const COURSES: Array<{ h: number; left: number }> = [
+  { h: 0.14, left: -0.52 }, { h: 0.13, left: -0.52 }, { h: 0.13, left: -0.49 },
+  { h: 0.125, left: -0.37 }, { h: 0.125, left: -0.24 }, { h: 0.12, left: -0.1 },
+];
+const WALL_TOP = PLUMB_BASE.h + COURSES.reduce((sum, c) => sum + c.h, 0);
+const BEAM = { from: -0.07, to: 0.25, h: 0.034, d: 0.052 };
+/** The cord hangs a little short of the beam's end, clear of the corner's face. */
+const CORD_X = 0.212;
+const CORD_R = 0.0028;
+const BOB_TIP = PLUMB_BASE.h + 0.034;
+const BOB_H = 0.1;
+const EYE = { r: 0.0056, tube: 0.0017 };
+const KNOT_Y = BOB_TIP + BOB_H + 2 * EYE.r + 0.003;
+
+type Faces = { front?: boolean; back?: boolean; left?: boolean; right?: boolean };
+
+/**
+ * One dressed block, centred on the origin and slightly chamfered. Each face named in `faces` has a smooth drafted
+ * margin round a raised, roughly pecked boss. The block is tinted a little lighter or darker than its neighbours,
+ * and its UVs are projected flat on each face at a random offset, so no two blocks show the same patch of stone.
+ */
+function ashlarGeometry(w: number, h: number, d: number, faces: Faces, rand: () => number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [new RoundedBoxGeometry(w, h, d, 2, 0.005)];
+  const margin = 0.014;
+  const proud = 0.0065;
+  const sink = 0.004;
+  const [s1, s2, s3] = [rand() * 100, rand() * 100, rand() * 100];
+  const boss = (fw: number) => {
+    const bw = fw - 2 * margin;
+    const bh = h - 2 * margin;
+    const g = new THREE.BoxGeometry(bw, bh, proud + sink, Math.max(2, Math.round(bw / 0.01)), Math.max(2, Math.round(bh / 0.01)), 1);
+    g.translate(0, 0, (proud + sink) / 2 - sink);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getZ(i) < proud - 1e-6) continue;
+      const x = p.getX(i);
+      const y = p.getY(i);
+      // Pillowed towards the margin, and pecked all over.
+      // Clamped at 0 too: on the boss's own edges rounding can leave it a hair below, and its square root NaN.
+      const edge = Math.min(1, Math.max(0, Math.min(bw / 2 - Math.abs(x), bh / 2 - Math.abs(y)) / 0.007));
+      const n = 0.5 * Math.sin(x * 157 + s1) * Math.sin(y * 181 + s2) + 0.35 * Math.sin(x * 409 + y * 353 + s3)
+        + 0.15 * Math.sin(x * 977 - y * 811 + s1);
+      p.setZ(i, proud * (0.45 + 0.55 * Math.sqrt(edge)) + 0.0022 * n * edge);
+    }
+    g.computeVertexNormals();
+    // A rounded box has no index, so neither may anything merged with it.
+    const flat = g.toNonIndexed();
+    g.dispose();
+    return flat;
+  };
+  if (faces.front) parts.push(boss(w).translate(0, 0, d / 2));
+  if (faces.back) parts.push(boss(w).rotateY(Math.PI).translate(0, 0, -d / 2));
+  if (faces.right) parts.push(boss(d).rotateY(Math.PI / 2).translate(w / 2, 0, 0));
+  if (faces.left) parts.push(boss(d).rotateY(-Math.PI / 2).translate(-w / 2, 0, 0));
+  // The bosses are left rough and so look a little darker than the smooth margins.
+  const smoothCount = parts[0].attributes.position.count;
+  const geo = mergeGeometries(parts)!;
+  parts.forEach((g) => g.dispose());
+
+  const shade = 0.84 + rand() * 0.16;
+  const tint = [shade * (1 + (rand() - 0.5) * 0.05), shade, shade * (1 + (rand() - 0.5) * 0.09)];
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+  const colors = new Float32Array(pos.count * 3);
+  const [du, dv] = [rand(), rand()];
+  const tile = 1.1;
+  for (let i = 0; i < pos.count; i++) {
+    const k = i < smoothCount ? 1.04 : 0.9;
+    colors.set([tint[0] * k, tint[1] * k, tint[2] * k * 0.98], i * 3);
+    const [ax, ay, az] = [Math.abs(nrm.getX(i)), Math.abs(nrm.getY(i)), Math.abs(nrm.getZ(i))];
+    const [u, v] = az >= ax && az >= ay ? [pos.getX(i), pos.getY(i)] : ax >= ay ? [pos.getZ(i), pos.getY(i)] : [pos.getX(i), pos.getZ(i)];
+    uv.setXY(i, u / tile + du, v / tile + dv);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}
+
+/** The wall, course by course, and the dark rubble core that shows in its joints. */
+function wallGeometry(): { blocks: THREE.BufferGeometry; core: THREE.BufferGeometry } {
+  const rand = rng(hashString('samaria'));
+  const blocks: THREE.BufferGeometry[] = [];
+  const cores: THREE.BufferGeometry[] = [];
+  let y = PLUMB_BASE.h;
+  COURSES.forEach((c, i) => {
+    // Laid from the corner leftwards. The corner alternates a long block and a short one, so joints never line up.
+    let x = WALL.right;
+    let first = true;
+    while (x > c.left + 1e-6) {
+      let len = first ? (i % 2 === 0 ? 0.27 : 0.19) : 0.17 + rand() * 0.13;
+      if (x - len < c.left + 0.1) len = x - c.left;
+      const last = x - len <= c.left + 1e-6;
+      const g = ashlarGeometry(len - WALL.joint, c.h - WALL.joint, WALL.d, { front: true, back: true, right: first, left: last }, rand);
+      blocks.push(g.translate(x - len / 2, y + c.h / 2, WALL.z));
+      x -= len;
+      first = false;
+    }
+    // Kept just below the blocks' tops, so it never shows on a step of the wall.
+    cores.push(new THREE.BoxGeometry(WALL.right - c.left - 0.02, c.h - 0.002, WALL.d - 0.024).translate((WALL.right + c.left) / 2, y + c.h / 2 - 0.003, WALL.z));
+    y += c.h;
+  });
+  const out = { blocks: mergeGeometries(blocks)!, core: mergeGeometries(cores)! };
+  [...blocks, ...cores].forEach((g) => g.dispose());
+  return out;
+}
+
+/** A field stone: a lumpy, flat-bottomed pebble, sitting on y = 0. */
+function fieldStoneGeometry(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 4);
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + 0.09 * Math.sin(v.x * 3.1 + 1.2) * Math.sin(v.y * 2.7 + 0.4) + 0.06 * Math.sin(v.z * 5.3 + v.x * 2.2) + 0.03 * Math.sin(v.y * 9.1 + v.z * 7.7);
+    v.multiplyScalar(k);
+    if (v.y < -0.55) v.y = -0.55 + (v.y + 0.55) * 0.15;
+    p.setXYZ(i, v.x * 0.058, v.y * 0.042, v.z * 0.046);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  g.translate(0, -g.boundingBox!.min.y, 0);
+  return g;
+}
+
+/** A loop of cord lashed round the beam, as a rounded rectangle in the plane x = 0. */
+function lashingGeometry(): THREE.BufferGeometry {
+  const a = BEAM.d / 2 + CORD_R * 0.9;
+  const b = BEAM.h / 2 + CORD_R * 0.9;
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < 48; i++) {
+    const t = (i / 48) * Math.PI * 2;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    pts.push(new THREE.Vector3(0, b * Math.sign(s) * Math.pow(Math.abs(s), 0.3), a * Math.sign(c) * Math.pow(Math.abs(c), 0.3)));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 72, CORD_R, 8, true);
+}
+
+/** A chisel lying flat: a bronze bar, with the cutting end ground thin. Along x, cutting edge at +x. */
+function chiselGeometry(): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(0.13, 0.009, 0.014, 12, 1, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const t = smooth(0.02, 0.065, x);
+    p.setY(i, p.getY(i) * (1 - 0.78 * t) - 0.0035 * t);
+    p.setZ(i, p.getZ(i) * (1 + 0.25 * t));
+    // The struck end is a little burred.
+    if (x < -0.06) p.setZ(i, p.getZ(i) * 1.12);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+export function PlumbLine() {
+  const parts = useMemo(() => {
+    const wall = wallGeometry();
+    const spare = ashlarGeometry(0.21, 0.11, 0.15, { front: true, back: true, left: true, right: true }, rng(hashString('spare')));
+    const stoneMap = clayTexture('ashlar', '#b89c72', ['#ae936b', '#c2a67c', '#b2966e', '#bda177'], 0);
+    // No bump map: the bosses' thin edges have almost no UV span, and bump mapping turns them into bright lines.
+    const ashlar = new THREE.MeshStandardMaterial({ map: stoneMap, vertexColors: true, roughness: 0.9 });
+    const rubble = new THREE.MeshStandardMaterial({ color: '#463c32', roughness: 1 });
+    const fieldMap = clayTexture('fieldstone', '#6f6962', ['#57514b', '#8a837a', '#655d55', '#7d7066'], 0);
+    const field = new THREE.MeshStandardMaterial({ map: fieldMap, bumpMap: fieldMap, bumpScale: 1.2, roughness: 0.82 });
+    const fieldStone = fieldStoneGeometry();
+
+    const grain = woodGrain();
+    const walnut = new THREE.MeshStandardMaterial({ map: grain, color: '#7a5539', roughness: 0.55 });
+    const oak = new THREE.MeshStandardMaterial({ map: grain, color: '#b08a60', roughness: 0.7 });
+
+    const ropeTex = ropeTexture();
+    const cordLength = WALL_TOP - KNOT_Y;
+    ropeTex.repeat.set(cordLength / 0.014, 1);
+    const linen = new THREE.MeshStandardMaterial({ map: ropeTex, bumpMap: ropeTex, bumpScale: 1.2, color: '#efe4cc', roughness: 0.9 });
+    const twine = new THREE.MeshStandardMaterial({ color: '#d4c39d', roughness: 0.9 });
+    const cord = new THREE.TubeGeometry(
+      new THREE.LineCurve3(new THREE.Vector3(CORD_X, WALL_TOP, WALL.z), new THREE.Vector3(CORD_X, KNOT_Y, WALL.z)), 1, CORD_R, 10, false,
+    );
+    const lashing = mergeGeometries([-1, 0, 1].map((k) => lashingGeometry().translate(CORD_X + k * 2.1 * CORD_R, WALL_TOP + BEAM.h / 2 + 0.001, WALL.z)))!;
+
+    const dents = hammered();
+    const bronze = new THREE.MeshStandardMaterial({ color: '#a8743f', metalness: 1, roughness: 0.34, bumpMap: dents, bumpScale: 0.25 });
+    // The bob: a pear of cast bronze with two cut rings round its shoulder, and a neck for the eye.
+    const bob = lathe([
+      [0.0006, 0], [0.004, 0.004], [0.0105, 0.017], [0.0175, 0.034], [0.0232, 0.051], [0.0262, 0.0625], [0.0257, 0.0645],
+      [0.0272, 0.0665], [0.0277, 0.072], [0.0265, 0.0755], [0.0258, 0.077], [0.0262, 0.0785], [0.024, 0.084], [0.019, 0.0895],
+      [0.012, 0.0935], [0.0072, 0.0955], [0.0064, 0.0975], [0.0068, BOB_H - 0.001], [0.0005, BOB_H],
+    ], 48);
+    const eye = new THREE.TorusGeometry(EYE.r, EYE.tube, 10, 28);
+    const knot = new THREE.SphereGeometry(CORD_R * 1.7, 14, 10);
+    const chisel = chiselGeometry();
+    // The mallet: a turned olive-wood head with a handle wedged through it.
+    const head = lathe([[0.001, 0], [0.026, 0], [0.031, 0.004], [0.034, 0.02], [0.035, 0.0475], [0.034, 0.075], [0.031, 0.091], [0.026, 0.095], [0.001, 0.095]], 40);
+    head.translate(0, -0.0475, 0).rotateZ(Math.PI / 2);
+    const handle = new THREE.CylinderGeometry(0.0082, 0.0092, 0.19, 20).rotateX(Math.PI / 2).translate(0, 0, 0.059);
+    return {
+      wall, spare, stoneMap, ashlar, rubble, fieldMap, field, fieldStone, grain, walnut, oak, ropeTex, linen, twine, cord, lashing,
+      dents, bronze, bob, eye, knot, chisel, head, handle,
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const p = parts;
+      [p.wall.blocks, p.wall.core, p.spare, p.fieldStone, p.cord, p.lashing, p.bob, p.eye, p.knot, p.chisel, p.head, p.handle].forEach((g) => g.dispose());
+      [p.ashlar, p.rubble, p.field, p.walnut, p.oak, p.linen, p.twine, p.bronze].forEach((m) => m.dispose());
+      [p.stoneMap, p.fieldMap, p.grain, p.ropeTex, p.dents].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+
+  const B = PLUMB_BASE;
+  // The mallet lies on its head with the end of its handle on the base.
+  const handleEnd = 0.059 + 0.095;
+  const tilt = Math.asin((0.035 - 0.0087) / handleEnd);
+  return (
+    <group>
+      <RoundedBox args={[B.w, B.h, B.d]} radius={0.014} smoothness={3} position={[0, B.h / 2, 0]} material={parts.walnut} castShadow receiveShadow />
+      <mesh geometry={parts.wall.core} material={parts.rubble} receiveShadow />
+      <mesh geometry={parts.wall.blocks} material={parts.ashlar} castShadow receiveShadow />
+      {/* The beam across the top course, weighted with a field stone, and the cord lashed to its end. */}
+      <RoundedBox
+        args={[BEAM.to - BEAM.from, BEAM.h, BEAM.d]} radius={0.005} smoothness={2} material={parts.oak}
+        position={[(BEAM.from + BEAM.to) / 2, WALL_TOP + BEAM.h / 2 + 0.001, WALL.z]} castShadow receiveShadow
+      />
+      <mesh geometry={parts.fieldStone} material={parts.field} position={[-0.012, WALL_TOP + BEAM.h + 0.001, WALL.z + 0.004]} rotation={[0, 0.5, 0]} castShadow receiveShadow />
+      <mesh geometry={parts.lashing} material={parts.twine} castShadow />
+      <mesh geometry={parts.cord} material={parts.linen} castShadow />
+      <mesh geometry={parts.knot} material={parts.twine} position={[CORD_X, KNOT_Y, WALL.z]} castShadow />
+      <group position={[CORD_X, BOB_TIP, WALL.z]} rotation={[0, 0.6, 0]}>
+        <mesh geometry={parts.bob} material={parts.bronze} castShadow receiveShadow />
+        <mesh geometry={parts.eye} material={parts.bronze} position={[0, BOB_H + EYE.r - 0.0012, 0]} castShadow />
+      </group>
+      {/* A spare block with a chisel on it, and a mallet in front of the corner. */}
+      <group position={[0.39, B.h + 0.055, 0.105]} rotation={[0, 0.32, 0]}>
+        <mesh geometry={parts.spare} material={parts.ashlar} castShadow receiveShadow />
+        <mesh geometry={parts.chisel} material={parts.bronze} position={[-0.01, 0.055 + 0.0045, 0.02]} rotation={[0, -0.5, 0]} castShadow />
+      </group>
+      <group position={[0.12, B.h + 0.035, 0.155]} rotation={[0, -0.9, 0]}>
+        <group rotation={[tilt, 0, 0]}>
+          <mesh geometry={parts.head} material={parts.oak} castShadow receiveShadow />
+          <mesh geometry={parts.handle} material={parts.oak} castShadow receiveShadow />
+        </group>
+      </group>
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -2124,6 +2382,7 @@ const MODELS: Record<string, ComponentType> = {
   censer: Censer,
   anchor: Anchor,
   vessel: PottersVessel,
+  plumbline: PlumbLine,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */
