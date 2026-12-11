@@ -2,6 +2,7 @@ import type { MonthPlan, Reading } from './types';
 import { JANUARY_DAYS, JANUARY_VERSES } from './january';
 import { FEBRUARY_DAYS, FEBRUARY_VERSES } from './february';
 import { MARCH_DAYS, MARCH_VERSES } from './march';
+import { APRIL_DAYS, APRIL_VERSES } from './april';
 
 const r = (book: string, from: number, to: number): Reading => ({ book, from, to });
 
@@ -44,6 +45,8 @@ export const MONTHS: MonthPlan[] = [
     title: 'John, Acts & Romans',
     theme: 'The risen Lord and the early Church',
     readings: [r('JHN', 1, 21), r('ACT', 1, 28), r('ROM', 1, 16)],
+    days: APRIL_DAYS,
+    memoryVerses: APRIL_VERSES,
     artifactId: 'alabaster',
   },
   {

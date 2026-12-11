@@ -233,6 +233,34 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.context().close();
 }
 
+// 8. April: the cross in John, the alabaster jar, and John 3 in the reader.
+{
+  const state = {
+    ...base,
+    reviews: {
+      '2027-01': { best: 96, tier: 'gold', takenOn: '2027-01-30', attempts: 1 },
+      '2027-02': { best: 88, tier: 'silver', takenOn: '2027-02-27', attempts: 2 },
+      '2027-03': { best: 71, tier: 'bronze', takenOn: '2027-03-30', attempts: 1 },
+      '2027-04': { best: 100, tier: 'gold', takenOn: '2027-04-29', attempts: 1 },
+    },
+    settings: settings({ dateOverride: '2027-04-10' }),
+  };
+  const page = await newPage({ state });
+  await go(page, '/');
+  await shot(page, '35-today-april', true);
+  await go(page, '/session/2027-04-10');
+  await shot(page, '36-session-april', true);
+  await go(page, '/collection');
+  await page.waitForTimeout(2500);
+  await shot(page, '37-collection-four-earned', true);
+  await go(page, '/collection/4');
+  await page.waitForTimeout(2500);
+  await shot(page, '38-collection-alabaster');
+  await go(page, '/read/JHN/3');
+  await shot(page, '39-reader-john-3');
+  await page.context().close();
+}
+
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));
 

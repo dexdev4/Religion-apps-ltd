@@ -7,7 +7,7 @@ export const ARTIFACTS: Artifact[] = [
     month: 1,
     name: 'Tablets of the Law',
     description:
-      'Two tablets of stone "written with the finger of God" and given to Moses on Mount Sinai. Moses broke the first pair when he found Israel worshipping the golden calf, and God gave the covenant again on a second pair. They were later kept inside the Ark of the Covenant.',
+      'Two tablets of stone "written with God\'s finger" and given to Moses on Mount Sinai. Moses broke the first pair when he found Israel worshipping the golden calf, and God gave the covenant again on a second pair. They were later kept inside the Ark of the Covenant.',
     refs: ['EXO 31:18', 'EXO 32:19', 'EXO 34:1', 'DEU 10:1-5'],
     modeled: true,
   },
@@ -33,9 +33,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'alabaster',
     month: 4,
     name: 'Alabaster Jar',
-    description: 'Mary of Bethany anointed Jesus with costly nard days before his death.',
-    refs: ['JHN 12:1-8'],
-    modeled: false,
+    description:
+      'At a supper in Bethany, in the last days before Jesus\' death, a woman came with "an alabaster jar of ointment of pure nard—very costly. She broke the jar and poured it over his head." John names her Mary, the sister of Martha and Lazarus, and says "the house was filled with the fragrance of the ointment." Some called it a waste of a year\'s wages. Jesus said she had kept it for the day of his burial, and that what she had done would be told wherever the good news is preached.',
+    refs: ['MRK 14:3-9', 'JHN 12:1-8'],
+    modeled: true,
   },
   {
     id: 'harp',

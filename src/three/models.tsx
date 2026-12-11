@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Tier } from '../lib/plan';
-import { glow, hammered, hornTexture, tabletFace, woodGrain } from './textures';
+import { alabasterTexture, glow, hammered, hornTexture, tabletFace, woodGrain } from './textures';
 
 /** Soft studio lighting from a generated room, so reflections work offline. */
 export function StudioEnvironment({ intensity = 1 }: { intensity?: number }) {
@@ -443,6 +443,190 @@ export function Shofar() {
   );
 }
 
+// ---------- Alabaster jar ----------
+// Mark 14:3: "an alabaster jar of ointment of pure nard—very costly. She broke the jar
+// and poured it over his head." A banded-stone alabastron with a rounded base and a flat
+// lip, its neck snapped off and lying beside it, the jar standing in a ring on a stand.
+
+const JAR_S = 1.18;
+/** The outside of the jar from its rounded base to the neck, as [radius, height] before scaling. */
+const JAR_OUTSIDE: Array<[number, number]> = [
+  [0.0, 0.0], [0.055, 0.006], [0.1, 0.03], [0.135, 0.07], [0.157, 0.13], [0.166, 0.2], [0.164, 0.28],
+  [0.154, 0.37], [0.138, 0.46], [0.117, 0.54], [0.094, 0.61], [0.07, 0.665], [0.05, 0.7], [0.04, 0.73], [0.036, 0.765],
+];
+const BREAK_Y = 0.8;
+const NECK_R = 0.036;
+const BORE_R = 0.022;
+const LIP_R = 0.078;
+const JAR_SEGMENTS = 72;
+
+/** How far the break wanders above or below BREAK_Y, all the way around (periodic in phi). */
+function breakEdge(phi: number): number {
+  return 0.013 * Math.sin(3 * phi + 0.7) + 0.008 * Math.sin(7 * phi + 2.1) + 0.007 * Math.abs(Math.sin(11 * phi + 0.3)) - 0.004;
+}
+
+/** The jar's outside radius at height y (before scaling), read off the profile. */
+function jarRadius(y: number): number {
+  for (let k = 1; k < JAR_OUTSIDE.length; k++) {
+    const [r0, y0] = JAR_OUTSIDE[k - 1];
+    const [r1, y1] = JAR_OUTSIDE[k];
+    if (y <= y1) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+  }
+  return NECK_R;
+}
+
+/**
+ * Turns a profile into a lathe whose bands follow the surface, with `shade` darkening rows
+ * (the inside of the jar) and the rows in `jagged` moved up or down along the break.
+ */
+function turnedGeometry(profile: THREE.Vector2[], shade: (j: number) => number, jagged: number[]): THREE.BufferGeometry {
+  const geo = new THREE.LatheGeometry(profile, JAR_SEGMENTS);
+  const n = profile.length;
+  const along: number[] = [0];
+  for (let j = 1; j < n; j++) along.push(along[j - 1] + profile[j].distanceTo(profile[j - 1]));
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  const col: number[] = [];
+  for (let i = 0; i <= JAR_SEGMENTS; i++) {
+    const phi = (i / JAR_SEGMENTS) * Math.PI * 2;
+    for (let j = 0; j < n; j++) {
+      const k = i * n + j;
+      uv.setY(k, (along[j] / JAR_S) * 1.6);
+      if (jagged.includes(j)) pos.setY(k, pos.getY(k) + breakEdge(phi) * JAR_S);
+      const s = shade(j);
+      col.push(s, s, s);
+    }
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+
+function jarGeometry(): THREE.BufferGeometry {
+  const v = (r: number, y: number) => new THREE.Vector2(r * JAR_S, y * JAR_S);
+  const outside = new THREE.SplineCurve(JAR_OUTSIDE.map(([r, y]) => v(r, y))).getPoints(70);
+  outside[0].x = 0;
+  const inside = [v(BORE_R, BREAK_Y), v(BORE_R, 0.75), v(0.026, 0.7), v(0.03, 0.66), v(0, 0.64)];
+  const profile = [...outside, v(NECK_R, BREAK_Y), ...inside];
+  const breakOut = outside.length;
+  const breakIn = breakOut + 1;
+  return turnedGeometry(
+    profile,
+    (j) => (j < breakOut ? 1 : j <= breakIn ? 0.9 : 0.55 - 0.35 * ((j - breakIn) / (profile.length - 1 - breakIn))),
+    [breakOut, breakIn],
+  );
+}
+
+/** The broken-off neck and lip, in the jar's own coordinates. */
+function neckGeometry(): THREE.BufferGeometry {
+  const v = (r: number, y: number) => new THREE.Vector2(r * JAR_S, y * JAR_S);
+  const profile = [
+    v(NECK_R, BREAK_Y), v(NECK_R - 0.001, 0.835), v(0.039, 0.86), v(0.052, 0.871), v(LIP_R, 0.877),
+    v(LIP_R + 0.004, 0.887), v(LIP_R, 0.897), v(0.042, 0.9), v(BORE_R + 0.004, 0.896), v(BORE_R, 0.878),
+    v(BORE_R, BREAK_Y), v(NECK_R, BREAK_Y),
+  ];
+  const last = profile.length - 1;
+  return turnedGeometry(profile, (j) => (j >= 8 && j < last ? 0.55 : 1), [0, last - 1, last]);
+}
+
+const STAND = { w: 0.92, h: 0.04, d: 0.42 };
+const JAR_X = -0.16;
+const RING = { r: 0.1, tube: 0.016 };
+
+export function AlabasterJar() {
+  const parts = useMemo(() => {
+    const map = alabasterTexture();
+    map.wrapT = THREE.RepeatWrapping;
+    const stone = new THREE.MeshPhysicalMaterial({
+      map, color: '#f4dcb6', vertexColors: true, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25,
+      sheen: 0.35, sheenColor: new THREE.Color('#fff1da'), side: THREE.DoubleSide,
+    });
+    // Lugs and chips have no vertex colours, so they get a copy of the stone without them.
+    const solid = stone.clone();
+    solid.vertexColors = false;
+    const nard = new THREE.MeshPhysicalMaterial({ color: '#7a4a14', roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const grain = woodGrain();
+    const wood = new THREE.MeshStandardMaterial({ map: grain, color: '#9c6a42', roughness: 0.6 });
+
+    const jar = jarGeometry();
+    // Seat the rounded base in the ring: find where the jar is just narrower than the ring.
+    const ringY = STAND.h + RING.tube;
+    const touchR = (RING.r - RING.tube * 0.55) / JAR_S;
+    let touchY = 0;
+    while (jarRadius(touchY) < touchR) touchY += 0.002;
+    const jarY = ringY + RING.tube * 0.83 - touchY * JAR_S;
+
+    const neck = neckGeometry();
+    // Lay the neck on its side: lip towards the viewer's right, tilted so lip and neck both touch.
+    const tilt = Math.asin(((LIP_R - NECK_R) * JAR_S) / ((0.897 - BREAK_Y) * JAR_S));
+    neck.translate(0, -BREAK_Y * JAR_S, 0);
+    neck.rotateZ(-Math.PI / 2 + tilt);
+    neck.rotateY(-0.5);
+    neck.computeBoundingBox();
+    neck.translate(0.2, STAND.h - neck.boundingBox!.min.y, 0.07);
+
+    // A run of nard down the outside of the neck, from a low point of the break.
+    const phiDrip = 1.9;
+    const dripPts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const y = BREAK_Y + breakEdge(phiDrip) - 0.012 - k * 0.022;
+      const r = jarRadius(y) + 0.004;
+      dripPts.push(new THREE.Vector3(Math.sin(phiDrip) * r * JAR_S, y * JAR_S + jarY, Math.cos(phiDrip) * r * JAR_S));
+    }
+    const drip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(dripPts), 32, 0.0055, 8);
+    const bead = new THREE.SphereGeometry(0.0095, 12, 10);
+    const beadAt = dripPts[dripPts.length - 1];
+    // Drops on the stand and a few chips of stone from the break.
+    const drop = new THREE.SphereGeometry(1, 20, 8);
+    const chip = new THREE.IcosahedronGeometry(1, 0);
+    const ring = new THREE.TorusGeometry(RING.r, RING.tube, 12, 48);
+    ring.rotateX(Math.PI / 2);
+    // Two small solid lugs on the shoulder, as on ancient alabastra.
+    const lug = new THREE.SphereGeometry(1, 16, 12);
+    lug.scale(0.02 * JAR_S, 0.026 * JAR_S, 0.024 * JAR_S);
+    const lugR = jarRadius(0.56) * JAR_S + 0.006;
+    return { map, stone, solid, nard, grain, wood, jar, jarY, neck, drip, bead, beadAt, drop, chip, ring, lug, lugR };
+  }, []);
+  useEffect(
+    () => () => {
+      [parts.jar, parts.neck, parts.drip, parts.bead, parts.drop, parts.chip, parts.ring, parts.lug].forEach((g) => g.dispose());
+      [parts.stone, parts.solid, parts.nard, parts.wood].forEach((m) => m.dispose());
+      parts.map.dispose();
+      parts.grain.dispose();
+    },
+    [parts],
+  );
+  const top = STAND.h;
+  return (
+    <group>
+      <RoundedBox args={[STAND.w, STAND.h, STAND.d]} radius={0.012} smoothness={3} position={[0, STAND.h / 2, 0]} material={parts.wood} castShadow receiveShadow />
+      <mesh geometry={parts.ring} material={parts.wood} position={[JAR_X, top + RING.tube, 0]} castShadow receiveShadow />
+      <group position={[JAR_X, 0, 0]}>
+        <mesh geometry={parts.jar} material={parts.stone} position={[0, parts.jarY, 0]} castShadow receiveShadow />
+        {[0, Math.PI].map((turn) => (
+          <mesh key={turn} geometry={parts.lug} material={parts.solid} rotation={[0, turn, 0]} position={[Math.cos(turn) * parts.lugR, parts.jarY + 0.56 * JAR_S, 0]} castShadow />
+        ))}
+        <mesh geometry={parts.drip} material={parts.nard} />
+        <mesh geometry={parts.bead} material={parts.nard} position={parts.beadAt} />
+      </group>
+      <mesh geometry={parts.neck} material={parts.stone} castShadow receiveShadow />
+      {[
+        [0.02, 0.11, 0.035, 0.026],
+        [0.075, 0.15, 0.02, 0.016],
+        [-0.02, 0.16, 0.012, 0.01],
+      ].map(([x, z, rx, rz], i) => (
+        <mesh key={`d${i}`} geometry={parts.drop} material={parts.nard} position={[x, top + 0.002, z]} scale={[rx, 0.004, rz]} receiveShadow />
+      ))}
+      {[
+        [0.11, -0.09, 0.016, 0.4],
+        [0.31, -0.05, 0.011, 1.3],
+        [0.36, 0.13, 0.009, 2.2],
+      ].map(([x, z, s, rot], i) => (
+        <mesh key={`c${i}`} geometry={parts.chip} material={parts.solid} position={[x, top + s * 0.55, z]} rotation={[rot, rot * 1.7, rot * 0.6]} scale={[s, s * 0.6, s * 1.2]} castShadow />
+      ))}
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -488,6 +672,7 @@ const MODELS: Record<string, ComponentType> = {
   tablets: Tablets,
   lampstand: Lampstand,
   shofar: Shofar,
+  alabaster: AlabasterJar,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */

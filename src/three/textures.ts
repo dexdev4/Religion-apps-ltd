@@ -232,3 +232,47 @@ export function hornTexture(): THREE.CanvasTexture {
   tex.anisotropy = 8;
   return tex;
 }
+
+/**
+ * Banded alabaster (Egyptian calcite): wavy honey, cream and milk-white layers.
+ * Bands run around the jar (across u) and wrap without a seam.
+ */
+export function alabasterTexture(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 512;
+  const [c, ctx] = canvas(W, H);
+  ctx.fillStyle = '#e0c69c';
+  ctx.fillRect(0, 0, W, H);
+  const rand = seeded('alabaster');
+  // A band follows a wave with a whole number of periods around the jar, so it meets itself.
+  const band = (y0: number, width: number, color: string, alpha: number) => {
+    const k1 = 1 + Math.floor(rand() * 2);
+    const k2 = 2 + Math.floor(rand() * 3);
+    const a1 = 3 + rand() * 12;
+    const a2 = rand() * 5;
+    const p1 = rand() * Math.PI * 2;
+    const p2 = rand() * Math.PI * 2;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    for (const dy of [0, -H, H]) {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 4) {
+        const y = y0 + dy + a1 * Math.sin((2 * Math.PI * k1 * x) / W + p1) + a2 * Math.sin((2 * Math.PI * k2 * x) / W + p2);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  };
+  const broad = ['#f6ead2', '#d4ae78', '#c39a62', '#faf2e2', '#e2c595', '#b98c52', '#ecdcbc'];
+  for (let i = 0; i < 80; i++) band(rand() * H, 3 + rand() * 16, broad[Math.floor(rand() * broad.length)], 0.3 + rand() * 0.5);
+  for (let i = 0; i < 140; i++) band(rand() * H, 0.6 + rand() * 1.2, rand() > 0.5 ? '#a9844f' : '#fffaf0', 0.12 + rand() * 0.25);
+  ctx.globalAlpha = 1;
+  speckle(ctx, W, H, 'alabaster-speckle', 900, ['#b8945e', '#fffaf2']);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
