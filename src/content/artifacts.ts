@@ -78,9 +78,10 @@ export const ARTIFACTS: Artifact[] = [
     id: 'anchor',
     month: 9,
     name: 'Anchor of Hope',
-    description: '"This hope we have as an anchor of the soul, a hope both sure and steadfast."',
-    refs: ['HEB 6:19'],
-    modeled: false,
+    description:
+      'On Paul\'s voyage to Rome, with a storm driving the ship toward the rocks, the sailors "let go four anchors from the stern, and wished for daylight." Hebrews gives believers an anchor of their own, held by two unchangeable things "in which it is impossible for God to lie": "This hope we have as an anchor of the soul, a hope both sure and steadfast and entering into that which is within the veil, where as a forerunner Jesus entered for us." The first Christians carved anchors on tombs in the catacombs of Rome, a sign of hope whose crossbar quietly made the shape of a cross. The plaque on this one reads ΕΛΠΙΣ, the Greek word for hope.',
+    refs: ['HEB 6:17-20', 'ACT 27:27-32'],
+    modeled: true,
   },
   {
     id: 'vessel',

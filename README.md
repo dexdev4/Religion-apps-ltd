@@ -12,7 +12,7 @@
 - Streaks (two missed days a month won't break one), a calendar, and progress for the year.
 - Works offline and installs as an app (PWA). There are no accounts: progress stays on the device, with backup and restore in Settings.
 
-**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith), July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees) and August (Psalms 42–150 and Proverbs, with Wisdom): 243 days, 1,508 questions (1,412 for Protestant readers), 42 memory verses, and eight artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown, the Scroll of the Law and the Incense Censer. The other four months are planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
+**Written so far:** January (Genesis and Exodus), February (Leviticus and Numbers), March (Deuteronomy to Ruth), April (John, Acts and Romans), May (1 Samuel to 1 Kings), June (2 Kings to 2 Chronicles, with Tobit and Judith), July (Ezra to Job and Psalms 1–41, with 1 and 2 Maccabees), August (Psalms 42–150 and Proverbs, with Wisdom) and September (1 Corinthians to Revelation): 273 days, 1,688 questions (1,592 for Protestant readers), 48 memory verses, and nine artifacts, the Tablets of the Law, the Golden Lampstand, the Ram's-Horn Trumpet, the Alabaster Jar, David's Harp, the Royal Crown, the Scroll of the Law, the Incense Censer and the Anchor of Hope. The other three months are planned in `src/content/months.ts`. In a leap year, 29 February is a rest day: there is no reading, it is a chance to catch up, and it never costs a streak.
 
 ## The plan
 
@@ -58,7 +58,7 @@ Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). Th
 
 ### Layout
 
-- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `august.ts`, written with the builders in `helpers.ts`), and the artifacts
+- `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `september.ts`, written with the builders in `helpers.ts`), and the artifacts
 - `src/lib/`: dates, Bible text access, spaced repetition, memory practice, streaks, plan rules and the store
 - `src/screens/`, `src/components/`: the interface
 - `src/three/`: the collection cabinet and artifact models

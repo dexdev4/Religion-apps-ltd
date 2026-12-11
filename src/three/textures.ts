@@ -504,3 +504,130 @@ export function smokePuff(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/** Weathered wrought iron: dark metal with blooms of rust and small pits. Use as map and bump map; it tiles. */
+export function ironTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const [c, ctx] = canvas(S, S);
+  ctx.fillStyle = '#54504b';
+  ctx.fillRect(0, 0, S, S);
+  const rand = seeded('iron');
+  const rusts = ['122, 72, 40', '98, 60, 36', '146, 92, 54', '70, 62, 56'];
+  for (let i = 0; i < 160; i++) {
+    const x = rand() * S;
+    const y = rand() * S;
+    const r = 3 + rand() * rand() * 30;
+    const col = rusts[Math.floor(rand() * rusts.length)];
+    const a = 0.1 + rand() * 0.32;
+    // Drawn at every wrapped position so the texture tiles without seams.
+    for (const dx of [-S, 0, S]) {
+      for (const dy of [-S, 0, S]) {
+        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        g.addColorStop(0, `rgba(${col}, ${a})`);
+        g.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+  }
+  speckle(ctx, S, S, 'iron-pits', 2600, ['#24201d', '#3a3430', '#7a6d60', '#8a5634']);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Three-strand laid rope, for a TubeGeometry: U runs along the rope (one tile is one full twist of the
+ * strands) and V runs around it. Use as map and bump map.
+ */
+export function ropeTexture(): THREE.CanvasTexture {
+  const W = 128;
+  const H = 96;
+  const [c, ctx] = canvas(W, H);
+  const img = ctx.createImageData(W, H);
+  const rand = seeded('rope');
+  const grain = Array.from({ length: 64 }, () => 0.82 + rand() * 0.3);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      // Position across a strand, 0 to 1. Each strand winds once around the rope per tile.
+      const s = (3 * (y / H + x / W)) % 1;
+      const round = Math.pow(Math.sin(Math.PI * s), 0.55);
+      // Fibres lie at a steeper angle than the strands.
+      const fibre = grain[Math.floor(((x / W) * 2 - (y / H) * 3 + 8) * 21.3) % grain.length];
+      const v = (0.28 + 0.78 * round) * fibre;
+      const i = (y * W + x) * 4;
+      img.data[i] = Math.min(255, 190 * v);
+      img.data[i + 1] = Math.min(255, 160 * v);
+      img.data[i + 2] = Math.min(255, 112 * v);
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** A small brass plaque engraved ΕΛΠΙΣ, the Greek word for hope. Colour and bump maps, 4.8 : 1. */
+export function plaqueTexture(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const W = 768;
+  const H = 160;
+  const font = `600 ${Math.round(H * 0.56)}px Georgia, "Times New Roman", "DejaVu Serif", serif`;
+  const word = 'Ε Λ Π Ι Σ';
+  const rand = seeded('brass');
+
+  const [mc, m] = canvas(W, H);
+  const grad = m.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#d9b45e');
+  grad.addColorStop(0.5, '#c39a45');
+  grad.addColorStop(1, '#a98034');
+  m.fillStyle = grad;
+  m.fillRect(0, 0, W, H);
+  // Brushed finish.
+  for (let i = 0; i < 260; i++) {
+    m.strokeStyle = rand() > 0.5 ? 'rgba(255, 236, 190, 0.08)' : 'rgba(90, 62, 20, 0.08)';
+    m.lineWidth = 1;
+    const y = rand() * H;
+    m.beginPath();
+    m.moveTo(0, y);
+    m.lineTo(W, y + (rand() - 0.5) * 3);
+    m.stroke();
+  }
+  m.textAlign = 'center';
+  m.textBaseline = 'middle';
+  m.font = font;
+  for (const [dx, colour] of [[2, 'rgba(255, 238, 196, 0.6)'], [0, '#4a3513']] as const) {
+    m.save();
+    m.translate(dx, dx);
+    m.strokeStyle = colour;
+    m.lineWidth = 4;
+    m.strokeRect(14, 14, W - 28, H - 28);
+    m.fillStyle = colour;
+    m.fillText(word, W / 2, H / 2 + 4);
+    m.restore();
+  }
+
+  const [bc, b] = canvas(W, H);
+  b.fillStyle = '#c8c8c8';
+  b.fillRect(0, 0, W, H);
+  b.filter = 'blur(1px)';
+  b.strokeStyle = '#303030';
+  b.lineWidth = 4;
+  b.strokeRect(14, 14, W - 28, H - 28);
+  b.fillStyle = '#303030';
+  b.textAlign = 'center';
+  b.textBaseline = 'middle';
+  b.font = font;
+  b.fillText(word, W / 2, H / 2 + 4);
+
+  const map = new THREE.CanvasTexture(mc);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(bc);
+  bump.anisotropy = 8;
+  return { map, bump };
+}

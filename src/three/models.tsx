@@ -8,7 +8,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tier } from '../lib/plan';
 import { hashString, rng } from '../lib/random';
-import { alabasterTexture, censerPierce, glow, hammered, hornTexture, parchmentTexture, scrollSheet, smokePuff, tabletFace, woodGrain } from './textures';
+import {
+  alabasterTexture, censerPierce, glow, hammered, hornTexture, ironTexture, parchmentTexture, plaqueTexture, ropeTexture, scrollSheet, smokePuff,
+  tabletFace, woodGrain,
+} from './textures';
 
 /** Soft studio lighting from a generated room, so reflections work offline. */
 export function StudioEnvironment({ intensity = 1 }: { intensity?: number }) {
@@ -1558,6 +1561,263 @@ export function Censer() {
   );
 }
 
+// ---------- Anchor of hope ----------
+// Hebrews 6:19: "This hope we have as an anchor of the soul, a hope both sure and steadfast." A wrought-iron
+// anchor standing in a wooden cradle, its rope made fast to the ring and laid in a flat coil, on an oak base
+// with a brass plaque engraved ΕΛΠΙΣ, the Greek word for hope.
+
+/** The oak base. Everything else stands on its top. */
+const ANCHOR_BASE = { w: 0.98, h: 0.07, d: 0.46 };
+/** Measurements of the anchor itself, with y = 0 at the top of the base. */
+const ANCHOR = {
+  crown: 0.062, // underside of the crown
+  crownR: 0.03, // thickness of the arms where they meet
+  tipR: 0.016, // and at their tips
+  armR: 0.3, // radius of the arc the arms follow
+  sweep: 1.22, // how far each arm sweeps up from the crown, in radians
+  shankTop: 0.836,
+  stockY: 0.735,
+  eyeY: 0.85,
+  eyeR: 0.024,
+  eyeTube: 0.011,
+  ringR: 0.058,
+  ringTube: 0.0105,
+};
+const ARC_Y = ANCHOR.crown + ANCHOR.crownR + ANCHOR.armR;
+const RING_Y = ANCHOR.eyeY + ANCHOR.ringR;
+/** The anchor is turned a little on its base, so the stock and the arms both show from the front. */
+const ANCHOR_TURN = 0.42;
+const ANCHOR_AT = new THREE.Vector3(-0.12, ANCHOR_BASE.h, 0);
+const ROPE_R = 0.0112;
+const COIL = { x: 0.3, z: -0.03, inner: 0.034, turns: 3 };
+
+/** The arms: an arc through the crown, from one tip to the other. */
+class ArmsCurve extends THREE.Curve<THREE.Vector3> {
+  constructor() {
+    super();
+  }
+  getPoint(t: number, target = new THREE.Vector3()): THREE.Vector3 {
+    const a = -Math.PI / 2 + ANCHOR.sweep * (2 * t - 1);
+    return target.set(ANCHOR.armR * Math.cos(a), ARC_Y + ANCHOR.armR * Math.sin(a), 0);
+  }
+}
+
+/** A spade-shaped palm (fluke) at the end of an arm, pointing along `dir` in the plane of the arms. */
+function palmGeometry(tip: THREE.Vector3, dir: THREE.Vector3): THREE.BufferGeometry {
+  const outline: [number, number][] = [
+    [-0.06, 0.013], [-0.03, 0.03], [-0.004, 0.044], [0.018, 0.043], [0.046, 0.026], [0.074, 0.007], [0.084, 0],
+  ];
+  const s = new THREE.Shape([
+    ...outline.map(([u, v]) => new THREE.Vector2(u, -v)),
+    ...outline.slice(0, -1).reverse().map(([u, v]) => new THREE.Vector2(u, v)),
+  ]);
+  const depth = 0.012;
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 3, curveSegments: 8 });
+  g.translate(0, 0, -depth / 2);
+  g.rotateZ(Math.atan2(dir.y, dir.x));
+  g.translate(tip.x, tip.y, tip.z);
+  return g;
+}
+
+/** The wooden chock the crown rests in: a block with its top hollowed to the curve of the arms. */
+function cradleGeometry(): THREE.BufferGeometry {
+  const half = 0.12;
+  const hollow = ANCHOR.armR + ANCHOR.crownR + 0.006;
+  const top = (x: number) => ARC_Y - Math.sqrt(hollow * hollow - x * x);
+  const s = new THREE.Shape();
+  s.moveTo(-half, 0);
+  s.lineTo(half, 0);
+  for (let i = 0; i <= 24; i++) {
+    const x = half - (2 * half * i) / 24;
+    s.lineTo(x, top(x));
+  }
+  s.lineTo(-half, 0);
+  const depth = 0.11;
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 4 });
+  g.translate(0, 0.006, -depth / 2);
+  return g;
+}
+
+/** Turns a point in the anchor's own frame into the base's frame. */
+function onBase(x: number, y: number, z: number): THREE.Vector3 {
+  return new THREE.Vector3(x, y, z).applyAxisAngle(UP, ANCHOR_TURN).add(ANCHOR_AT);
+}
+
+/**
+ * The rope's centre line: from its end in the middle of the coil, out round the coil, across the base,
+ * up past the arms, through the ring and round its top, and back down to be seized to itself.
+ */
+function ropePath(): THREE.Vector3[] {
+  const pts: THREE.Vector3[] = [];
+  const y = ANCHOR_BASE.h + ROPE_R;
+  const pitch = 2 * ROPE_R + 0.0016;
+  // A flat spiral, wound so that its outer end leaves heading towards the anchor (-x).
+  const sweep = Math.PI * 2 * COIL.turns;
+  const steps = COIL.turns * 28;
+  for (let i = 0; i <= steps; i++) {
+    const a = (sweep * i) / steps;
+    const r = COIL.inner + (pitch * a) / (Math.PI * 2);
+    pts.push(new THREE.Vector3(COIL.x + r * Math.cos(a + Math.PI / 2), y, COIL.z + r * Math.sin(a + Math.PI / 2)));
+  }
+  // Across the base towards the anchor, then up in front of the arms.
+  const out = COIL.inner + pitch * COIL.turns;
+  pts.push(
+    new THREE.Vector3(COIL.x - 0.07, y, COIL.z + out - 0.003),
+    onBase(0.2, ROPE_R, 0.125),
+    onBase(0.165, 0.024, 0.12),
+    onBase(0.14, 0.1, 0.11),
+    onBase(0.1, 0.3, 0.08),
+    onBase(0.078, 0.5, 0.045),
+    onBase(0.066, 0.66, 0.016),
+    // The standing part, seized to the end that comes back down beside it.
+    onBase(0.063, 0.74, 0.012),
+    onBase(0.06, 0.8, 0.012),
+    onBase(0.04, 0.872, 0.012),
+    // Through the ring, up the far side, over the top and down again.
+    onBase(0.004, 0.905, 0.003),
+    onBase(-0.02, 0.932, 0),
+  );
+  const over = ANCHOR.ringTube + ROPE_R + 0.0012;
+  const ringTop = RING_Y + ANCHOR.ringR;
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI - (Math.PI * i) / 6;
+    pts.push(onBase(over * Math.cos(a), ringTop + over * Math.sin(a), 0));
+  }
+  pts.push(
+    onBase(0.028, 0.935, -0.006),
+    onBase(0.048, 0.872, -0.012),
+    onBase(0.06, 0.8, -0.012),
+    onBase(0.063, 0.74, -0.012),
+    onBase(0.064, 0.712, -0.012),
+  );
+  return pts;
+}
+
+export function Anchor() {
+  const parts = useMemo(() => {
+    const rust = ironTexture();
+    const iron = new THREE.MeshStandardMaterial({ map: rust, bumpMap: rust, bumpScale: 1.6, color: '#d6cec6', metalness: 0.55, roughness: 0.62 });
+    const grain = woodGrain();
+    const oak = new THREE.MeshStandardMaterial({ map: grain, color: '#a4774e', roughness: 0.62 });
+    const ropeTex = ropeTexture();
+    const rope = new THREE.MeshStandardMaterial({ map: ropeTex, bumpMap: ropeTex, bumpScale: 2.2, roughness: 0.92 });
+    const twine = new THREE.MeshStandardMaterial({ color: '#3b2c1d', roughness: 0.85 });
+    const plaque = plaqueTexture();
+    const brass = new THREE.MeshStandardMaterial({ map: plaque.map, bumpMap: plaque.bump, bumpScale: 1.4, metalness: 0.9, roughness: 0.32 });
+    const pin = new THREE.MeshStandardMaterial({ color: '#c9a04c', metalness: 1, roughness: 0.3 });
+
+    // The shank, swelling at the crown and where the stock passes through it.
+    const shank = lathe([
+      [0.001, ANCHOR.crown + 0.004], [0.026, ANCHOR.crown + 0.01], [0.036, ANCHOR.crown + 0.032], [0.034, ANCHOR.crown + 0.056],
+      [0.027, 0.15], [0.024, 0.24], [0.021, 0.45], [0.019, 0.68], [0.023, 0.703], [0.03, 0.714], [0.031, 0.735],
+      [0.03, 0.756], [0.023, 0.767], [0.019, 0.79], [0.018, ANCHOR.shankTop], [0.001, ANCHOR.shankTop + 0.006],
+    ], 40);
+    const arms = taperedTube(new ArmsCurve(), 140, 16, (t) => ANCHOR.tipR + (ANCHOR.crownR - ANCHOR.tipR) * Math.pow(Math.sin(Math.PI * t), 0.75));
+    const curve = new ArmsCurve();
+    const palms = mergeGeometries([0, 1].map((t) => {
+      const tip = curve.getPoint(t);
+      const dir = curve.getTangent(t);
+      if (t === 0) dir.negate();
+      return palmGeometry(tip.addScaledVector(dir, -0.012), dir);
+    }))!;
+    // The eye at the top of the shank, and the ring through it.
+    const eye = new THREE.TorusGeometry(ANCHOR.eyeR, ANCHOR.eyeTube, 14, 32);
+    eye.translate(0, ANCHOR.eyeY, 0);
+    const ring = new THREE.TorusGeometry(ANCHOR.ringR, ANCHOR.ringTube, 14, 56);
+    ring.rotateY(Math.PI / 2);
+    ring.translate(0, RING_Y, 0);
+    // The stock: a straight bar through the shank, at right angles to the arms, with a ball at each end.
+    const stock = lathe([
+      [0.001, -0.258], [0.012, -0.255], [0.02, -0.246], [0.022, -0.236], [0.02, -0.226], [0.013, -0.216], [0.0135, -0.205],
+      [0.016, -0.12], [0.019, -0.04], [0.0195, 0], [0.019, 0.04], [0.016, 0.12], [0.0135, 0.205], [0.013, 0.216],
+      [0.02, 0.226], [0.022, 0.236], [0.02, 0.246], [0.012, 0.255], [0.001, 0.258],
+    ], 28);
+    stock.rotateX(Math.PI / 2);
+    stock.translate(0, ANCHOR.stockY, 0);
+    const cradle = cradleGeometry();
+    const bolt = new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 6);
+    bolt.rotateX(Math.PI / 2);
+
+    // The rope, with its ends whipped and two seizings binding the end to the standing part.
+    const path = new THREE.CatmullRomCurve3(ropePath(), false, 'centripetal');
+    const length = path.getLength();
+    const ropeGeo = new THREE.TubeGeometry(path, Math.ceil(length / 0.004), ROPE_R, 12, false);
+    ropeTex.repeat.set(length / 0.085, 1);
+    const whip = (t: number) => {
+      const g = new THREE.CylinderGeometry(ROPE_R + 0.0014, ROPE_R + 0.0014, 0.018, 16);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, path.getTangentAt(t)));
+      const p = path.getPointAt(t);
+      g.translate(p.x, p.y, p.z);
+      return g;
+    };
+    const seizing = (y: number) => {
+      const s = new THREE.Shape();
+      const half = 0.0125;
+      const outer = ROPE_R + 0.0026;
+      s.absarc(0, half, outer, 0, Math.PI, false);
+      s.absarc(0, -half, outer, Math.PI, Math.PI * 2, false);
+      const hole = new THREE.Path();
+      hole.absarc(0, half, ROPE_R, 0, Math.PI, false);
+      hole.absarc(0, -half, ROPE_R, Math.PI, Math.PI * 2, false);
+      s.holes.push(hole);
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.013, bevelEnabled: false, curveSegments: 12 });
+      g.rotateX(Math.PI / 2);
+      g.translate(0.0615, y + 0.0065, 0);
+      return g;
+    };
+    const whips = mergeGeometries([whip(0.004), whip(0.996)])!;
+    const seizings = mergeGeometries([seizing(0.785), seizing(0.748)])!;
+
+    const plate = new THREE.BoxGeometry(0.266, 0.06, 0.004);
+    const face = new THREE.PlaneGeometry(0.26, 0.054);
+    return {
+      rust, iron, grain, oak, ropeTex, rope, twine, plaque, brass, pin, shank, arms, palms, eye, ring, stock, cradle, bolt,
+      ropeGeo, whips, seizings, plate, face,
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const p = parts;
+      [p.shank, p.arms, p.palms, p.eye, p.ring, p.stock, p.cradle, p.bolt, p.ropeGeo, p.whips, p.seizings, p.plate, p.face]
+        .forEach((g) => g.dispose());
+      [p.iron, p.oak, p.rope, p.twine, p.brass, p.pin].forEach((m) => m.dispose());
+      [p.rust, p.grain, p.ropeTex, p.plaque.map, p.plaque.bump].forEach((t) => t.dispose());
+    },
+    [parts],
+  );
+
+  const B = ANCHOR_BASE;
+  return (
+    <group>
+      <RoundedBox args={[B.w, B.h, B.d]} radius={0.014} smoothness={3} position={[0, B.h / 2, 0]} material={parts.oak} castShadow receiveShadow />
+      {/* The plaque on the front of the base, with a brass pin at each end. */}
+      <mesh geometry={parts.plate} material={parts.pin} position={[0, B.h / 2, B.d / 2 + 0.002]} castShadow />
+      <mesh geometry={parts.face} material={parts.brass} position={[0, B.h / 2, B.d / 2 + 0.0041]} />
+      {[-0.121, 0.121].map((x) => (
+        <mesh key={x} material={parts.pin} position={[x, B.h / 2, B.d / 2 + 0.0045]} scale={[1, 1, 0.5]}>
+          <sphereGeometry args={[0.004, 12, 8]} />
+        </mesh>
+      ))}
+      <group position={ANCHOR_AT} rotation={[0, ANCHOR_TURN, 0]}>
+        <mesh geometry={parts.cradle} material={parts.oak} castShadow receiveShadow />
+        {[-0.085, 0.085].flatMap((x) => [0.061, -0.061].map((z) => (
+          <mesh key={`${x}${z}`} geometry={parts.bolt} material={parts.iron} position={[x, 0.04, z]} castShadow />
+        )))}
+        <mesh geometry={parts.shank} material={parts.iron} castShadow receiveShadow />
+        <mesh geometry={parts.arms} material={parts.iron} castShadow receiveShadow />
+        <mesh geometry={parts.palms} material={parts.iron} castShadow receiveShadow />
+        <mesh geometry={parts.stock} material={parts.iron} castShadow receiveShadow />
+        <mesh geometry={parts.eye} material={parts.iron} castShadow />
+        <mesh geometry={parts.ring} material={parts.iron} castShadow />
+        <mesh geometry={parts.seizings} material={parts.twine} castShadow />
+      </group>
+      <mesh geometry={parts.ropeGeo} material={parts.rope} castShadow receiveShadow />
+      <mesh geometry={parts.whips} material={parts.twine} castShadow />
+    </group>
+  );
+}
+
 // ---------- Veiled placeholder ----------
 
 /** A cloth-covered shape that stands in for an artifact not yet earned. */
@@ -1608,6 +1868,7 @@ const MODELS: Record<string, ComponentType> = {
   crown: Crown,
   scroll: Scroll,
   censer: Censer,
+  anchor: Anchor,
 };
 
 /** An artifact on its plinth, or the veiled stand-in. About 1.8 wide and 1.2 tall. */
