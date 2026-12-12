@@ -656,7 +656,7 @@ export const MAY_DAYS: DayPlan[] = [
         'A grieving mother\'s silent faithfulness moved a king to act (21:11–14). God saw her.', '2SA 21:10-14'),
       mc('story', 'Why did David\'s men tell him not to go out to battle any more?',
         ['He grew faint in battle', 'He had grown blind with age', 'He had lost his sword in battle', 'Nathan forbade it in God\'s name'],
-        '"You shall go no more out with us to battle, so that you don\'t quench the lamp of Israel" (21:17). The men David had once rescued now protected him. Even great leaders need others to stand in for them.', '2SA 21:15-17'),
+        '"Don\'t go out with us to battle any more, so that you don\'t quench the lamp of Israel" (21:17). The men David had once rescued now protected him. Even great leaders need others to stand in for them.', '2SA 21:15-17'),
       mc('connection', 'David\'s song in 2 Samuel 22 appears again, almost word for word, as which psalm?',
         ['Psalm 18', 'Psalm 23', 'Psalm 51', 'Psalm 119'],
         '"The LORD is my rock, my fortress, and my deliverer; my God, my rock, in whom I take refuge" (Psalm 18:2).', 'PSA 18:1-6'),
