@@ -80,7 +80,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     2,
-    'The ark and Ebenezer',
+    'The Ark and Ebenezer',
     [sa1(4, 7)],
     [
       'Israel lost a battle to the Philistines, and the elders had an idea: "Let\'s get the ark of the LORD\'s covenant out of Shiloh... that it may come among us and save us" (4:3). They treated the ark like a lucky charm. The Philistines won again: "God\'s ark was taken; and the two sons of Eli, Hophni and Phinehas, were slain" (4:11). When Eli heard that the ark was taken, he fell backward and died. His daughter-in-law named her newborn son Ichabod, saying, "The glory has departed from Israel!" (4:21).',
@@ -111,7 +111,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     3,
-    'Give us a king',
+    'Give Us a King',
     [sa1(8, 10)],
     [
       'When Samuel grew old his sons took bribes, and the elders came to him: "Now make us a king to judge us like all the nations" (8:5). Samuel was hurt, but the LORD told him, "they have not rejected you, but they have rejected me as the king over them" (8:7). Samuel warned them what a king would do: "he will take your sons" (8:11), and their daughters, fields and flocks too. "But the people refused to listen... \'we will have a king over us, that we also may be like all the nations\'" (8:19–20).',
@@ -142,7 +142,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     4,
-    'Saul\'s first steps',
+    'Saul\'s First Steps',
     [sa1(11, 13)],
     [
       'Nahash the Ammonite besieged Jabesh Gilead and offered terms: he would gouge out every man\'s right eye. When Saul heard, "God\'s Spirit came mightily on Saul... and his anger burned hot" (11:6). He rallied the tribes and rescued the city. Some wanted to punish those who had sneered at him, but Saul said, "No man shall be put to death today; for today the LORD has rescued Israel" (11:13).',
@@ -173,7 +173,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     5,
-    'To obey is better',
+    'To Obey Is Better',
     [sa1(14, 15)],
     [
       'Saul\'s son Jonathan and his armor bearer climbed up to a Philistine outpost alone. "It may be that the LORD will work for us," Jonathan said, "for there is no restraint on the LORD to save by many or by few" (14:6). Panic spread through the Philistine camp, and Israel won a great victory. But Saul had bound his army with a rash oath: "Cursed is the man who eats any food until it is evening" (14:24). Jonathan, who had not heard it, tasted some honey, and Saul was ready to put him to death until the people refused: "Shall Jonathan die, who has worked this great salvation in Israel?" (14:45).',
@@ -203,7 +203,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     6,
-    'The LORD looks at the heart',
+    'The LORD Looks at the Heart',
     [sa1(16, 17)],
     [
       'God sent Samuel to Bethlehem, to the house of Jesse. When Samuel saw the eldest son, Eliab, he thought, "Surely the LORD\'s anointed is before him" (16:6). "But the LORD said to Samuel, \'Don\'t look on his face, or on the height of his stature... for I don\'t see as man sees. For man looks at the outward appearance, but the LORD looks at the heart\'" (16:7). Seven sons passed by. "There remains yet the youngest. Behold, he is keeping the sheep" (16:11). They sent for David, and the LORD said, "Arise! Anoint him, for this is he" (16:12). "Then the LORD\'s Spirit came mightily on David from that day forward" (16:13).',
@@ -264,7 +264,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     8,
-    'The LORD\'s anointed',
+    'The LORD\'s Anointed',
     [sa1(21, 24)],
     [
       'On the run, David came to the priest Ahimelech at Nob, hungry. "The priest gave him holy bread; for there was no bread there but the show bread" (21:6). Jesus would later point to this moment (Mark 2:25–26). David fled to Achish, king of Gath, Goliath\'s own city, and when he was recognized he "pretended to be insane in their hands, and scribbled on the doors of the gate, and let his spittle fall down on his beard" (21:13).',
@@ -295,7 +295,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     9,
-    'Abigail\'s wisdom',
+    'Abigail\'s Wisdom',
     [sa1(25, 27)],
     [
       '"Samuel died; and all Israel gathered themselves together and mourned for him" (25:1). David\'s men had guarded the flocks of a rich man named Nabal. His wife Abigail "was intelligent and had a beautiful face; but the man was surly and evil in his doings" (25:3). When David asked for food at shearing time, Nabal sneered, "Who is David? Who is the son of Jesse?" (25:10). David strapped on his sword and set out with four hundred men to wipe out Nabal\'s household.',
@@ -326,7 +326,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     10,
-    'The death of Saul',
+    'The Death of Saul',
     [sa1(28, 31)],
     [
       '"Now Samuel was dead" (28:3), and the Philistines gathered for war. Saul was terrified. "When Saul inquired of the LORD, the LORD didn\'t answer him by dreams, by Urim, or by prophets" (28:6). So the king who had banished mediums from the land went in disguise to "a woman who has a familiar spirit at Endor" (28:7). "Bring Samuel up for me," he said (28:11). Samuel came, and brought no comfort: "Why then do you ask me, since the LORD has departed from you and has become your adversary?" (28:16). "Tomorrow you and your sons will be with me" (28:19).',
@@ -358,7 +358,7 @@ export const MAY_DAYS: DayPlan[] = [
   // ---------- 2 Samuel ----------
   day(
     11,
-    'How the mighty have fallen',
+    'How the Mighty Have Fallen',
     [sa2(1, 2)],
     [
       'An Amalekite ran from the battlefield to David with Saul\'s crown and bracelet, expecting a reward. He claimed, "I stood beside him and killed him" (1:10), probably a lie, since Saul had fallen on his own sword (1 Samuel 31:4). David and his men tore their clothes, mourned and fasted until evening. Then David had the man put to death: "your mouth has testified against you, saying, \'I have slain the LORD\'s anointed\'" (1:16).',
@@ -389,7 +389,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     12,
-    'King over all Israel',
+    'King over All Israel',
     [sa2(3, 5)],
     [
       '"Now there was a long war between Saul\'s house and David\'s house. David grew stronger and stronger, but Saul\'s house grew weaker and weaker" (3:1). Abner quarreled with Ishbosheth and came over to David, promising to bring all Israel with him. But Joab took Abner aside at the gate of Hebron and killed him "for the blood of Asahel his brother" (3:27). David mourned Abner publicly and admitted, "I am weak today, though anointed king. These men, the sons of Zeruiah are too hard for me" (3:39).',
@@ -420,7 +420,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     13,
-    'Dancing before the LORD',
+    'Dancing Before the LORD',
     [sa2(6, 7)],
     [
       'David brought the ark of God toward Jerusalem on a new cart, with great celebration. They "played before the LORD with all kinds of instruments made of cypress wood, with harps, with stringed instruments, with tambourines" (6:5). When the cattle stumbled, "Uzzah reached for God\'s ark and took hold of it" (6:6), and God struck him dead. The law said the ark must be carried on poles by the Levites and not touched (Numbers 4:15). David was angry and afraid, and left the ark in the house of Obed-Edom, where "the LORD blessed Obed-Edom and all his house" (6:11).',
@@ -451,7 +451,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     14,
-    'Kindness for Jonathan\'s sake',
+    'Kindness for Jonathan\'s Sake',
     [sa2(8, 10)],
     [
       'David defeated Israel\'s enemies on every side, and "David executed justice and righteousness for all his people" (8:15). Then he remembered a promise he had made to his friend. "Is there yet any who is left of Saul\'s house, that I may show him kindness for Jonathan\'s sake?" (9:1). In those days a new king often wiped out his rival\'s family. David wanted instead to "show the kindness of God" to them (9:3).',
@@ -482,7 +482,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     15,
-    'You are the man',
+    'You Are the Man',
     [sa2(11, 12)],
     [
       '"At the time when kings go out" to war, "David stayed at Jerusalem" (11:1). Walking on his roof one evening, "he saw a woman bathing" (11:2). She was Bathsheba, "Uriah the Hittite\'s wife" (11:3), the wife of one of his own soldiers. David, the king, sent for her and lay with her, and she became pregnant. He called Uriah home to cover it up, but Uriah would not go to his own house while the army was in the field. So David wrote to Joab: "Send Uriah to the forefront of the hottest battle, and retreat from him, that he may be struck and die" (11:15). "But the thing that David had done displeased the LORD" (11:27).',
@@ -513,7 +513,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     16,
-    'Trouble in David\'s house',
+    'Trouble in David\'s House',
     [sa2(13, 14)],
     [
       'Nathan\'s warning began to come true. David\'s eldest son Amnon became obsessed with his half-sister Tamar, tricked her into his room and raped her. Then "Amnon hated her with exceedingly great hatred" (13:15) and threw her out. "Tamar put ashes on her head, and tore her garment of various colors" (13:19). "When King David heard of all these things, he was very angry" (13:21), but he did nothing. It is a painful chapter, and Scripture does not look away from the harm done to Tamar.',
@@ -544,7 +544,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     17,
-    'Absalom steals hearts',
+    'Absalom Steals Hearts',
     [sa2(15, 16)],
     [
       'Absalom rose early and stood by the city gate. To everyone who came with a complaint for the king he said there was no one to hear them: "Oh that I were made judge in the land" (15:4). When anyone bowed, "he stretched out his hand, took hold of him, and kissed him" (15:5). "So Absalom stole the hearts of the men of Israel" (15:6). Then he went to Hebron and had himself proclaimed: "Absalom is king in Hebron!" (15:10). Even David\'s wisest counsellor, Ahithophel, went over to him.',
@@ -575,7 +575,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     18,
-    'My son Absalom',
+    'My Son Absalom',
     [sa2(17, 18)],
     [
       'Ahithophel advised Absalom to strike David at once, while he was weary. Hushai advised waiting to gather all Israel. "Absalom and all the men of Israel said, \'The counsel of Hushai the Archite is better than the counsel of Ahithophel.\' For the LORD had ordained to defeat the good counsel of Ahithophel" (17:14). David\'s prayer was answered. Ahithophel went home, "set his house in order, and hanged himself" (17:23).',
@@ -606,7 +606,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     19,
-    'The way home',
+    'The Way Home',
     [sa2(19, 20)],
     [
       '"The victory that day was turned into mourning among all the people, for the people heard it said that day, \'The king grieves for his son\'" (19:2). The soldiers crept back into the city as if ashamed. Joab rebuked the king bluntly: "you love those who hate you and hate those who love you" (19:6). If David did not go out and speak to his men, "not a man will stay with you this night" (19:7). So David went and sat in the gate, and the people came to him.',
@@ -638,7 +638,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     20,
-    'The LORD is my rock',
+    'The LORD Is My Rock',
     [sa2(21, 22)],
     [
       '"There was a famine in the days of David for three years, year after year; and David sought the face of the LORD" (21:1). The cause went back to Saul, who had broken Israel\'s ancient oath to the Gibeonites (Joshua 9). The Gibeonites demanded seven of Saul\'s descendants. It is a hard passage. Most moving is Rizpah, mother of two of the men, who guarded their bodies on a rock "from the beginning of harvest until water poured on them from the sky" (21:10). Moved by her devotion, David gave Saul and Jonathan a proper burial. "After that, God answered prayer for the land" (21:14).',
@@ -668,7 +668,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     21,
-    'Last words of David',
+    'Last Words of David',
     [sa2(23, 24)],
     [
       '"Now these are the last words of David... the sweet psalmist of Israel" (23:1). "The LORD\'s Spirit spoke by me. His word was on my tongue" (23:2). A king who rules in the fear of God "shall be as the light of the morning when the sun rises, a morning without clouds" (23:4). Then comes the roll of David\'s mighty men, among them Benaiah, who "went down and killed a lion in the middle of a pit in a time of snow" (23:20). The last name on the list is "Uriah the Hittite" (23:39).',
@@ -700,7 +700,7 @@ export const MAY_DAYS: DayPlan[] = [
   // ---------- 1 Kings ----------
   day(
     22,
-    'Long live King Solomon',
+    'Long Live King Solomon',
     [ki1(1, 2)],
     [
       '"Now King David was old and advanced in years; and they covered him with clothes, but he couldn\'t keep warm" (1:1). His son Adonijah "exalted himself, saying, \'I will be king\'" (1:5), and gathered chariots and fifty men to run before him. Like Absalom, he had never been corrected: "His father had not displeased him at any time in saying, \'Why have you done so?\'" (1:6). Joab and the priest Abiathar backed him.',
@@ -731,7 +731,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     23,
-    'An understanding heart',
+    'An Understanding Heart',
     [ki1(3, 4)],
     [
       '"Solomon loved the LORD, walking in the statutes of David his father" (3:3). At Gibeon "the LORD appeared to Solomon in a dream by night; and God said, \'Ask for what I should give you\'" (3:5). Solomon answered, "I am just a little child. I don\'t know how to go out or come in" (3:7). "Give your servant therefore an understanding heart to judge your people, that I may discern between good and evil" (3:9).',
@@ -762,7 +762,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     24,
-    'Building the temple',
+    'Building the Temple',
     [ki1(5, 7)],
     [
       'Solomon sent word to Hiram, king of Tyre, his father\'s old friend: "I intend to build a house for the name of the LORD my God" (5:5). Hiram sent cedar and cypress from Lebanon, floated down the coast in rafts, and Solomon paid him in wheat and oil. Tens of thousands of workers cut and carried stone.',
@@ -793,7 +793,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     25,
-    'Hear in heaven, and forgive',
+    'Hear in Heaven, and Forgive',
     [ki1(8, 9)],
     [
       'The priests carried the ark into the Most Holy Place, and "the cloud filled the LORD\'s house, so that the priests could not stand to minister by reason of the cloud; for the LORD\'s glory filled the LORD\'s house" (8:10–11), just as it had filled the tabernacle in Moses\' day.',
@@ -824,7 +824,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     26,
-    'A heart turned away',
+    'A Heart Turned Away',
     [ki1(10, 11)],
     [
       '"When the queen of Sheba heard of the fame of Solomon concerning the LORD\'s name, she came to test him with hard questions" (10:1). He answered them all. Breathless, she said, "Behold, not even half was told me!" (10:7), and praised God: "Because the LORD loved Israel forever, therefore he made you king, to do justice and righteousness" (10:9). Jesus later said that she "came from the ends of the earth to hear the wisdom of Solomon; and behold, someone greater than Solomon is here" (Matthew 12:42).',
@@ -855,7 +855,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     27,
-    'The kingdom divided',
+    'The Kingdom Divided',
     [ki1(12, 13)],
     [
       'At Shechem the northern tribes, with Jeroboam back from Egypt, asked Solomon\'s son Rehoboam to ease their burden: "Your father made our yoke difficult. Now therefore make... his heavy yoke which he put on us, lighter, and we will serve you" (12:4). The old men who had served Solomon advised, "If you will be a servant to this people today, and will serve them, and answer them with good words, then they will be your servants forever" (12:7). "But he abandoned the counsel of the old men" (12:8), and listened to the young men he had grown up with: "My father chastised you with whips, but I will chastise you with scorpions" (12:14).',
@@ -886,7 +886,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     28,
-    'Kings who did evil',
+    'Kings Who Did Evil',
     [ki1(14, 16)],
     [
       'Jeroboam\'s son fell ill, and he sent his wife in disguise to the old prophet Ahijah, now blind. God had told Ahijah she was coming. As she reached the door he said, "Come in, Jeroboam\'s wife! Why do you pretend to be another? For I am sent to you with heavy news" (14:6). Jeroboam had "cast me behind your back" (14:9), and God would give Israel up "because of the sins of Jeroboam, which he has sinned, and with which he has made Israel to sin" (14:16). That phrase echoes through the history of the northern kings.',
@@ -917,7 +917,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     29,
-    'The God who answers by fire',
+    'The God Who Answers by Fire',
     [ki1(17, 18)],
     [
       '"Elijah the Tishbite... said to Ahab, \'As the LORD, the God of Israel, lives, before whom I stand, there shall not be dew nor rain these years, but according to my word\'" (17:1). Baal was worshiped as the god of storm and rain; now the land dried up. God hid Elijah by a brook, where "the ravens brought him bread and meat in the morning, and bread and meat in the evening" (17:6).',
@@ -948,7 +948,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     30,
-    'A still small voice',
+    'A Still Small Voice',
     [ki1(19, 20)],
     [
       'After the great victory came the crash. Jezebel swore to kill Elijah within a day, and "he arose and ran for his life" (19:3). A day\'s journey into the wilderness he "sat down under a juniper tree" and prayed to die: "It is enough. Now, O LORD, take away my life; for I am not better than my fathers" (19:4). God did not scold him. He let him sleep, and "an angel touched him, and said to him, \'Arise and eat!\'" (19:5). And again: "Arise and eat, because the journey is too great for you" (19:7).',
@@ -979,7 +979,7 @@ export const MAY_DAYS: DayPlan[] = [
   ),
   day(
     31,
-    'Naboth\'s vineyard',
+    'Naboth\'s Vineyard',
     [ki1(21, 22)],
     [
       'Ahab wanted his neighbor Naboth\'s vineyard for a vegetable garden. Naboth refused: "May the LORD forbid me, that I should give the inheritance of my fathers to you!" (21:3), for family land was held in trust from God. Ahab went home "sullen and angry", lay on his bed and "would eat no bread" (21:4). Jezebel took over: "Do you now govern the kingdom of Israel?... I will give you the vineyard" (21:7). Two "wicked fellows" falsely accused Naboth, and "they carried him out of the city and stoned him to death with stones" (21:13).',

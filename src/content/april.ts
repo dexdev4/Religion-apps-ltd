@@ -49,7 +49,7 @@ export const APRIL_DAYS: DayPlan[] = [
   // ---------- John ----------
   day(
     1,
-    'The Word became flesh',
+    'The Word Became Flesh',
     [jhn(1)],
     [
       'John\'s Gospel begins where Genesis begins: "In the beginning was the Word, and the Word was with God, and the Word was God" (1:1). "All things were made through him" (1:3), and "the light shines in the darkness, and the darkness hasn\'t overcome it" (1:5). Then comes the wonder at the heart of Christmas and Easter alike: "The Word became flesh and lived among us. We saw his glory" (1:14).',
@@ -80,7 +80,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     2,
-    'Born from above',
+    'Born from Above',
     [jhn(2, 3)],
     [
       'At a wedding in Cana the wine ran out. Mary told the servants, "Whatever he says to you, do it" (2:5). Jesus had six stone water pots filled to the brim, and the water became wine, better than before: "You have kept the good wine until now!" (2:10). "This beginning of his signs Jesus did in Cana of Galilee, and revealed his glory; and his disciples believed in him" (2:11).',
@@ -110,7 +110,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     3,
-    'Living water',
+    'Living Water',
     [jhn(4)],
     [
       'On the way to Galilee Jesus passed through Samaria and, "being tired from his journey, sat down by the well. It was about the sixth hour" (4:6), the heat of the day. A Samaritan woman came to draw water, and he asked her for a drink. She was astonished: "How is it that you, being a Jew, ask for a drink from me, a Samaritan woman?" (4:9).',
@@ -141,7 +141,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     4,
-    'The bread of life',
+    'The Bread of Life',
     [jhn(5, 6)],
     [
       'At the pool of Bethesda lay "a certain man... who had been sick for thirty-eight years" (5:5), as long as Israel had wandered in the wilderness (Deuteronomy 2:14). Jesus asked, "Do you want to be made well?" (5:6), then: "Arise, take up your mat, and walk" (5:8). It was the Sabbath, and the leaders objected. Jesus answered, "My Father is still working, so I am working, too" (5:17), and told them, "You search the Scriptures... and these are they which testify about me" (5:39).',
@@ -172,7 +172,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     5,
-    'The light of the world',
+    'The Light of the World',
     [jhn(7, 8)],
     [
       'At the Feast of Tabernacles, Jesus\' teaching divided Jerusalem. "Even his brothers didn\'t believe in him" (7:5). On the last day of the feast he cried out, "If anyone is thirsty, let him come to me and drink!" (7:37). John explains: "he said this about the Spirit" (7:39). The officers sent to arrest him came back empty-handed: "No man ever spoke like this man!" (7:46). Nicodemus spoke up for a fair hearing (7:51).',
@@ -203,7 +203,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     6,
-    'The good shepherd',
+    'The Good Shepherd',
     [jhn(9, 10)],
     [
       'Jesus saw a man blind from birth. His disciples asked, "Rabbi, who sinned, this man or his parents, that he was born blind?" Jesus said, "This man didn\'t sin, nor did his parents, but that the works of God might be revealed in him" (9:2–3). He made mud, put it on the man\'s eyes and said, "Go, wash in the pool of Siloam." The man "came back seeing" (9:7).',
@@ -234,7 +234,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     7,
-    'The resurrection and the life',
+    'The Resurrection and the Life',
     [jhn(11, 12)],
     [
       'Lazarus of Bethany fell ill, and his sisters sent word: "Lord, behold, he for whom you have great affection is sick" (11:3). "Now Jesus loved Martha, and her sister, and Lazarus" (11:5), yet "he stayed two days in the place where he was" (11:6). By the time he came, Lazarus had been in the tomb four days. Martha said, "Lord, if you would have been here, my brother wouldn\'t have died" (11:21).',
@@ -265,7 +265,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     8,
-    'The way, the truth, the life',
+    'The Way, the Truth, the Life',
     [jhn(13, 14)],
     [
       'Before the Passover, "having loved his own who were in the world, he loved them to the end" (13:1). During supper Jesus wrapped a towel around himself, "poured water into the basin, and began to wash the disciples\' feet" (13:5). Peter protested, "You will never wash my feet!" Jesus answered, "If I don\'t wash you, you have no part with me" (13:8). "For I have given you an example, that you should also do as I have done to you" (13:15).',
@@ -295,7 +295,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     9,
-    'The vine and the branches',
+    'The Vine and the Branches',
     [jhn(15, 17)],
     [
       'On the way to the garden, Jesus said, "I am the true vine, and my Father is the farmer" (15:1). "Every branch that bears fruit, he prunes, that it may bear more fruit" (15:2). "Remain in me, and I in you" (15:4). "I am the vine. You are the branches. He who remains in me and I in him bears much fruit, for apart from me you can do nothing" (15:5).',
@@ -326,7 +326,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     10,
-    'It is finished',
+    'It Is Finished',
     [jhn(18, 19)],
     [
       'In a garden across the Kidron, soldiers came with Judas. Jesus asked whom they wanted. "Jesus of Nazareth." "I am he" — and "they went backward and fell to the ground" (18:5–6). Peter cut off the ear of the high priest\'s servant, Malchus. Jesus said, "Put the sword into its sheath. The cup which the Father has given me, shall I not surely drink it?" (18:11). (When John speaks of "the Jews" in these chapters he usually means the leaders in Jerusalem; Jesus, his mother and every one of his first disciples were Jewish.)',
@@ -357,7 +357,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     11,
-    'We have seen the Lord',
+    'We Have Seen the Lord',
     [jhn(20, 21)],
     [
       '"On the first day of the week, Mary Magdalene went early, while it was still dark, to the tomb, and saw that the stone had been taken away" (20:1). Peter and the other disciple ran. They found the linen cloths lying there and the head cloth "rolled up in a place by itself" (20:7). The other disciple "saw and believed" (20:8). Mary stayed, weeping. A man asked why. "Supposing him to be the gardener" (20:15), she begged to know where the body was. "Jesus said to her, \'Mary.\' She turned and said to him, \'Rabboni!\'" (20:16).',
@@ -390,7 +390,7 @@ export const APRIL_DAYS: DayPlan[] = [
   // ---------- Acts ----------
   day(
     12,
-    'The Spirit comes',
+    'The Spirit Comes',
     [act(1, 2)],
     [
       'Acts is Luke\'s second volume: "The first book I wrote, Theophilus, concerned all that Jesus began both to do and to teach" (1:1). The risen Jesus appeared "over a period of forty days" (1:3). The disciples asked, "Lord, are you now restoring the kingdom to Israel?" (1:6). He answered, "you will receive power when the Holy Spirit has come upon you. You will be witnesses to me in Jerusalem, in all Judea and Samaria, and to the uttermost parts of the earth" (1:8). Then "a cloud received him out of their sight" (1:9), and two men in white said he "will come back in the same way" (1:11).',
@@ -421,7 +421,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     13,
-    'No other name',
+    'No Other Name',
     [act(3, 4)],
     [
       'At the temple gate called Beautiful sat "a certain man who was lame from his mother\'s womb" (3:2), begging. Peter said, "I have no silver or gold, but what I have, that I give you. In the name of Jesus Christ of Nazareth, get up and walk!" (3:6). He went into the temple "walking, leaping, and praising God" (3:8). Peter told the crowd that they had "killed the Prince of life, whom God raised from the dead" (3:15), and urged them, "Repent therefore, and turn again, that your sins may be blotted out" (3:19).',
@@ -452,7 +452,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     14,
-    'Obey God rather than men',
+    'Obey God Rather Than Men',
     [act(5, 6)],
     [
       'Ananias and his wife Sapphira sold a field and kept back part of the price, but pretended they had given it all. Peter said, "why has Satan filled your heart to lie to the Holy Spirit...? While you kept it, didn\'t it remain your own?... You haven\'t lied to men, but to God" (5:3–4). Ananias fell down dead, and then Sapphira. It is a frightening story, and it is meant to be: "Great fear came on the whole assembly" (5:11). The young church learned that God is holy and that hypocrisy is deadly.',
@@ -483,7 +483,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     15,
-    'The first martyr',
+    'The First Martyr',
     [act(7)],
     [
       'Accused of speaking against the temple and the law, Stephen answered with the story of Israel. "The God of glory appeared to our father Abraham when he was in Mesopotamia" (7:2), far from any temple. Joseph\'s brothers "sold him into Egypt. God was with him" (7:9). Moses was "mighty in his words and works" (7:22), yet his own people pushed him away: "Who made you a ruler and a judge over us?" (7:27).',
@@ -514,7 +514,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     16,
-    'The road to Damascus',
+    'The Road to Damascus',
     [act(8, 9)],
     [
       'After Stephen\'s death "a great persecution arose" (8:1), and "Saul ravaged the assembly" (8:3). But "those who were scattered abroad went around preaching the word" (8:4). Philip took it to Samaria, where many believed. A magician named Simon offered money for the power to give the Spirit. Peter answered, "May your silver perish with you, because you thought you could obtain the gift of God with money!" (8:20).',
@@ -545,7 +545,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     17,
-    'God shows no favoritism',
+    'God Shows No Favoritism',
     [act(10, 12)],
     [
       'In Caesarea lived "Cornelius by name, a centurion of what was called the Italian Regiment" (10:1), a Gentile who "feared God with all his house" (10:2). An angel told him to send for Peter. Meanwhile in Joppa, Peter saw a vision of a sheet full of unclean animals: "Rise, Peter, kill and eat!" "Not so, Lord; for I have never eaten anything that is common or unclean." "What God has cleansed, you must not call unclean" (10:13–15). It happened three times.',
@@ -576,7 +576,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     18,
-    'Sent out',
+    'Sent Out',
     [act(13, 14)],
     [
       'In Antioch, "as they served the Lord and fasted, the Holy Spirit said, \'Separate Barnabas and Saul for me, for the work to which I have called them\'" (13:2). They laid hands on them and sent them off. On Cyprus a sorcerer, Elymas, opposed them and was struck blind, and the proconsul believed. Here Luke begins to call him "Saul, who is also called Paul" (13:9), using his Roman name as he goes out to the Roman world. At Perga, "John departed from them and returned to Jerusalem" (13:13).',
@@ -607,7 +607,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     19,
-    'What must I do to be saved?',
+    'What Must I Do to Be Saved?',
     [act(15, 16)],
     [
       'Some men came from Judea teaching, "Unless you are circumcised after the custom of Moses, you can\'t be saved" (15:1). The apostles and elders met in Jerusalem. Peter asked why they should put on the Gentiles "a yoke... which neither our fathers nor we were able to bear? But we believe that we are saved through the grace of the Lord Jesus, just as they are" (15:10–11). James concluded "that we don\'t trouble those from among the Gentiles who turn to God" (15:19), asking only that they avoid idols, sexual immorality, and meat with blood in it. Their letter began, "it seemed good to the Holy Spirit, and to us" (15:28).',
@@ -638,7 +638,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     20,
-    'To an unknown god',
+    'To an Unknown God',
     [act(17, 18)],
     [
       'In Thessalonica Paul "reasoned with them from the Scriptures" for three Sabbaths (17:2). A mob dragged believers before the rulers, shouting, "These who have turned the world upside down have come here also" (17:6). In Berea people "received the word with all readiness of mind, examining the Scriptures daily to see whether these things were so" (17:11).',
@@ -700,7 +700,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     22,
-    'Arrested in the temple',
+    'Arrested in the Temple',
     [act(21, 23)],
     [
       'At Caesarea Paul stayed with "Philip the evangelist, who was one of the seven", who "had four virgin daughters who prophesied" (21:8–9). The prophet Agabus took Paul\'s belt, tied his own feet and hands, and said the Jews in Jerusalem would bind its owner. Paul\'s friends begged him not to go. "I am ready not only to be bound, but also to die at Jerusalem for the name of the Lord Jesus" (21:13). They gave up: "The Lord\'s will be done" (21:14).',
@@ -731,7 +731,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     23,
-    'Before kings',
+    'Before Kings',
     [act(24, 26)],
     [
       'Before the governor Felix, Paul said, "I also practice always having a conscience void of offense toward God and men" (24:16). Felix listened to him often. "As he reasoned about righteousness, self-control, and the judgment to come, Felix was terrified, and answered, \'Go your way for this time, and when it is convenient for me, I will summon you\'" (24:25). He also hoped for a bribe. "When two years were fulfilled" (24:27), Felix left Paul in prison for his successor.',
@@ -795,7 +795,7 @@ export const APRIL_DAYS: DayPlan[] = [
   // ---------- Romans ----------
   day(
     25,
-    'Not ashamed',
+    'Not Ashamed',
     [rom(1, 3)],
     [
       'Paul wrote to the church in Rome before he had ever visited it, to set out the good news he preached. "For I am not ashamed of the Good News of Christ, because it is the power of God for salvation for everyone who believes, for the Jew first, and also for the Greek" (1:16). In it God\'s righteousness is revealed: "But the righteous shall live by faith" (1:17).',
@@ -857,7 +857,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     27,
-    'No condemnation',
+    'No Condemnation',
     [rom(6, 8)],
     [
       '"Shall we continue in sin, that grace may abound? May it never be! We who died to sin, how could we live in it any longer?" (6:1–2). In baptism we were "buried therefore with him... that just as Christ was raised from the dead... so we also might walk in newness of life" (6:4). "Consider yourselves also to be dead to sin, but alive to God" (6:11). "For the wages of sin is death, but the free gift of God is eternal life in Christ Jesus our Lord" (6:23).',
@@ -887,7 +887,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     28,
-    'The olive tree',
+    'The Olive Tree',
     [rom(9, 11)],
     [
       'Paul turns to his own people. "I have great sorrow and unceasing pain in my heart" (9:2), he writes, for most of Israel had not believed in their Messiah. These three chapters are among the hardest in the Bible, and Christians have long debated parts of them. Paul insists that God has not failed: "it is not of him who wills, nor of him who runs, but of God who has mercy" (9:16). Who are we to answer back to God? "Will the thing formed ask him who formed it, \'Why did you make me like this?\'" (9:20).',
@@ -918,7 +918,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     29,
-    'A living sacrifice',
+    'A Living Sacrifice',
     [rom(12, 13)],
     [
       '"Therefore I urge you, brothers, by the mercies of God, to present your bodies a living sacrifice, holy, acceptable to God, which is your spiritual service" (12:1). Everything Paul has said about God\'s mercy now becomes a call to live differently: "Don\'t be conformed to this world, but be transformed by the renewing of your mind" (12:2). The church is "one body in Christ, and individually members of one another" (12:5), each with different gifts.',
@@ -948,7 +948,7 @@ export const APRIL_DAYS: DayPlan[] = [
   ),
   day(
     30,
-    'Welcome one another',
+    'Welcome One Another',
     [rom(14, 16)],
     [
       'The Roman church had Jewish and Gentile believers who disagreed about food and holy days. "Now accept one who is weak in faith, but not for disputes over opinions" (14:1). "One man esteems one day as more important. Another esteems every day alike. Let each man be fully assured in his own mind" (14:5). "If we live, we live to the Lord. Or if we die, we die to the Lord" (14:8). So "why do you judge your brother?... For we will all stand before the judgment seat of Christ" (14:10). "God\'s Kingdom is not eating and drinking, but righteousness, peace, and joy in the Holy Spirit" (14:17).',
