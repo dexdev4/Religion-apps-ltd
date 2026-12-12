@@ -535,7 +535,7 @@ export const JANUARY_DAYS: DayPlan[] = [
       mc('story', 'What did God promise Jacob at Beersheba?',
         ['"I will go down with you into Egypt"', '"Your grandchildren will rule over Egypt"', '"The famine will end within a year"', '"You will never have to leave Canaan"'],
         'Leaving the land God had promised was frightening. God\'s promise of his presence made it possible (46:3–4).', 'GEN 46:1-4'),
-      mc('story', 'How many of Jacob\'s family came into Egypt, by Genesis\' count?', ['Seventy', 'Twelve', 'Forty', 'Three hundred'],
+      mc('story', 'How many of Jacob\'s family came into Egypt, according to Genesis?', ['Seventy', 'Twelve', 'Forty', 'Three hundred'],
         'Seventy suggests completeness. By the start of Exodus, this family will have grown into a great people (Exodus 1:5–7).', 'GEN 46:26-27'),
       mc('story', 'Which region of Egypt did Jacob\'s family settle in?', ['Goshen', 'Thebes', 'Sinai', 'Midian'],
         'Goshen, in the eastern Nile delta, was good land for flocks (47:6), and set apart from the Egyptians, who looked down on shepherds (46:34).', 'GEN 47:1-6'),
@@ -675,7 +675,7 @@ export const JANUARY_DAYS: DayPlan[] = [
     [
       'God announces one last plague: at midnight every firstborn in Egypt will die. He gives Israel instructions for that night. Each household is to kill a lamb without blemish, put its blood on the doorposts and lintel, and eat it roasted, with unleavened bread and bitter herbs, dressed and ready to travel. "When I see the blood, I will pass over you."',
       'At midnight the LORD strikes the firstborn of Egypt, from Pharaoh\'s son to the prisoner\'s, and a great cry goes up. That night Pharaoh summons Moses and Aaron and tells them to go. Israel leaves after 430 years in Egypt, with their flocks and herds and with silver and gold given by the Egyptians.',
-      'God commands that Passover be remembered every year, along with the feast of Unleavened Bread, so that children will ask what it means. Every firstborn is to be dedicated to God. Moses takes Joseph\'s bones, and the LORD leads his people with a pillar of cloud by day and a pillar of fire by night.',
+      'God commands that Passover be remembered every year, along with the feast of unleavened bread, so that children will ask what it means. Every firstborn is to be dedicated to God. Moses takes Joseph\'s bones, and the LORD leads his people with a pillar of cloud by day and a pillar of fire by night.',
     ],
     'EXO 12:1-14',
     'The night of Israel\'s rescue became the central feast of the Old Testament, and the setting of the Last Supper.',

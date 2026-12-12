@@ -731,7 +731,7 @@ export const JUNE_DAYS: DayPlan[] = [
         ['Humble themselves', 'Pray', 'Seek my face', 'Turn from their wicked ways'],
         'And God makes three promises in return: I will hear, I will forgive, I will heal.', '2CH 7:14'),
       mc('story', 'What did the people say when fire fell from heaven on the altar?',
-        ['"For he is good, for his loving kindness endures forever!"', '"Holy, holy, holy is the LORD of Armies!"', '"The LORD reigns! Let the earth rejoice!"', '"Blessed is he who comes in the name of the LORD!"'],
+        ['"For he is good, for his loving kindness endures forever!"', '"Holy, holy, holy, is the LORD of Armies!"', '"The LORD reigns! Let the earth rejoice!"', '"Blessed is he who comes in the LORD\'s name!"'],
         'They sang the same words as the singers had before the cloud came (5:13), the song David gave Asaph (1 Chronicles 16:34).', '2CH 7:1-3'),
     ],
   ),
