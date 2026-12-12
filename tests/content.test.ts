@@ -5,7 +5,7 @@ import { ARTIFACTS } from '../src/content/artifacts';
 import { MONTHS } from '../src/content/months';
 import type { Question } from '../src/content/types';
 import { chapterCount, editionFor, getBook, getText, refExists, setBookLoader } from '../src/lib/bible';
-import { allQuestions, dayQuestions } from '../src/lib/plan';
+import { allQuestions, dayQuestions, readingsFor } from '../src/lib/plan';
 
 beforeAll(() => {
   setBookLoader(async (id) => JSON.parse(fs.readFileSync(path.join(__dirname, '../public/bible', `${id}.json`), 'utf8')));
@@ -102,6 +102,20 @@ for (const month of written) {
         const shared = getBook(kp)?.canon === 'both' || editionFor(kp, 'catholic') !== kp;
         expect(shared, `day ${d.day} key passage ${d.keyPassage}`).toBe(true);
       }
+    });
+
+    it('Protestant readers see a reading every day and nothing from the Catholic-only books', () => {
+      // Names that only occur in the Catholic-only books. (Baruch, Eleazar and Azariah also appear in Jeremiah,
+      // Numbers and Kings, and Susanna in Luke 8, so they are not listed.)
+      const catholicNames = /\b(Tobit|Tobias|Judith|Holofernes|Maccabe\w*|Sirach|Ben Sira)\b/;
+      for (const d of days) {
+        expect(readingsFor(d, 'protestant').length, `day ${d.day}`).toBeGreaterThan(0);
+        for (const r of readingsFor(d, 'protestant')) expect(getBook(r.book)?.canon, `day ${d.day} ${r.book}`).not.toBe('catholic');
+        const shared = [d.title, d.keyNote, ...d.summary, ...dayQuestions(d, 'protestant').map((q) => JSON.stringify(q))];
+        for (const t of shared) expect(t, `day ${d.day}`).not.toMatch(catholicNames);
+      }
+      // Memory verses are introduced to every reader, so none comes from a Catholic-only book.
+      for (const v of month.memoryVerses ?? []) expect(getBook(v.ref.split(' ')[0])?.canon, v.ref).not.toBe('catholic');
     });
 
     it('questions are well formed', async () => {

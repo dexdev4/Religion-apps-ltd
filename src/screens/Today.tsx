@@ -69,7 +69,7 @@ export default function Today() {
             </p>
           ) : (
             <p className="muted" style={{ margin: 0 }}>
-              This month's daily sessions are still being written. You can read {plan.title} in the Bible tab, and keep up
+              This month's daily sessions are still being written. You can read {plan.title} in the Read tab, and keep up
               your reviews.
             </p>
           )}

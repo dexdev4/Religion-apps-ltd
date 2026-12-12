@@ -139,7 +139,7 @@ export function ChapterView() {
             <button
               className="btn block"
               onClick={() => {
-                navigator.clipboard?.writeText(`${pickedText} (${meta.name} ${c}:${picked})`).then(
+                navigator.clipboard?.writeText(`${pickedText} (${meta.name} ${c}:${picked}, ${TRANSLATION.short})`).then(
                   () => showToast('Copied'),
                   () => showToast("Couldn't copy"),
                 );
