@@ -10,3 +10,5 @@ screenshots
 *.tsbuildinfo
 build
 android/test-key.jks
+android/.gradle
+android/local.properties

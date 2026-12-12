@@ -56,10 +56,23 @@ Add `?date=2027-01-15` to the URL (or use Settings → Preview) to pretend it's 
 
 Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). The 3D pieces and their textures are generated in code, so nothing is downloaded at run time.
 
+### Android app
+
+`android/` is a small native app around the web build: a full-screen WebView that serves `dist/` from inside the app (no service worker, works offline), edge to edge, with the system back gesture and opt-in daily reminders scheduled natively. It targets Android 16 (API 36), as Google Play requires for new apps.
+
+```sh
+scripts/build-android.sh   # web build, Android unit tests and lint, then build/scripture-year.apk and .aab
+```
+
+It needs JDK 17 or later and the Android SDK (platform 36, build-tools 36) through `ANDROID_HOME` or `android/local.properties`. Without upload-key settings it signs with a local test key, `android/test-key.jks`, made on first run and kept out of git. For Play, set `UPLOAD_KEYSTORE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS` and `UPLOAD_KEY_PASSWORD`, and upload `build/scripture-year.aab`. The version code is the commit count.
+
+Reminder rules (`android/app/src/main/java/.../ReminderPlan.java`, with unit tests): at most one notification a day at the reader's time, none on days already read or on rest days, nothing between 9:30 PM and 7 AM unless that is the time they chose, a gentler catch-up message after 2 missed days, weekly after 7, and none after 30 until they read again.
+
 ### Layout
 
 - `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `december.ts`, written with the builders in `helpers.ts`), and the artifacts
 - `src/lib/`: dates, Bible text access, spaced repetition, memory practice, streaks, plan rules and the store
 - `src/screens/`, `src/components/`: the interface
 - `src/three/`: the collection cabinet and artifact models
-- `scripts/`: Bible conversion and the smoke test
+- `scripts/`: Bible conversion, the smoke test and the Android build
+- `android/`: the Android app (Gradle project)

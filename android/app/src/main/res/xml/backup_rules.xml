@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: back up the app's data (progress lives in the WebView's storage). -->
+<full-backup-content />

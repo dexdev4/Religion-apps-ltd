@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match src/styles/global.css (the bg color) and public/manifest.webmanifest (theme). -->
+    <color name="navy">#1f2a44</color>
+    <color name="gold">#e2b24a</color>
+    <color name="window_background">#f6f1e8</color>
+</resources>

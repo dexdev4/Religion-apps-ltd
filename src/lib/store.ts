@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Canon } from './bible';
 import { setDateOverride, todayKey, type DayKey } from './dates';
 import { recordRecall, startMemory, type MemoryState } from './memory';
+import { defaultReminder, type ReminderSettings } from './reminders';
 import type { Tier } from './plan';
 import { TIER_RANK } from './plan';
 import { reviewCard, type CardState } from './srs';
@@ -21,6 +22,8 @@ export interface Settings {
   preview: boolean;
   /** Pretend today is another date (for testing the calendar). */
   dateOverride: DayKey | null;
+  /** Daily reminder (Android app only). */
+  reminder: ReminderSettings;
 }
 
 export interface DayResult {
@@ -74,6 +77,7 @@ const defaults = {
     theme: 'system' as Theme,
     preview: false,
     dateOverride: null,
+    reminder: defaultReminder,
   },
   days: {},
   activity: {},
@@ -159,7 +163,7 @@ export const useStore = create<AppState>()(
         const d = data as Partial<AppState>;
         if (!d.settings || !d.days) return false;
         set({
-          settings: { ...defaults.settings, ...d.settings },
+          settings: { ...defaults.settings, ...d.settings, reminder: { ...defaultReminder, ...d.settings.reminder } },
           days: d.days ?? {},
           activity: d.activity ?? {},
           cards: d.cards ?? {},
@@ -184,6 +188,19 @@ export const useStore = create<AppState>()(
         customVerses: s.customVerses,
         reviews: s.reviews,
       }),
+      // Saved settings are merged over the defaults, so settings added later get their default values.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        return {
+          ...current,
+          ...p,
+          settings: {
+            ...current.settings,
+            ...p.settings,
+            reminder: { ...current.settings.reminder, ...p.settings?.reminder },
+          },
+        };
+      },
       onRehydrateStorage: () => (state) => {
         if (state) setDateOverride(state.settings.dateOverride);
       },

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scripture Year</string>
+
+    <string name="reminder_channel_name">Daily reminder</string>
+    <string name="reminder_channel_description">One reminder a day, at the time you choose, on days you have not read yet.</string>
+
+    <string name="reminder_daily_title">Today\'s reading is ready</string>
+    <string name="reminder_daily_text">About ten minutes: a short summary, a passage to read and a quiz.</string>
+
+    <string name="reminder_catchup_title">Ready to pick up again?</string>
+    <string name="reminder_catchup_text">No need to make up every day. Today\'s reading is a good place to start.</string>
+
+    <string name="reminder_weekly_title">Your reading plan is still here</string>
+    <string name="reminder_weekly_text">Whenever you\'re ready, today\'s reading takes about ten minutes.</string>
+</resources>

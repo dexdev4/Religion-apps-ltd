@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Segmented, Switch, TopBar, useToast } from '../components/ui';
 import type { Canon } from '../lib/bible';
 import { TRANSLATION } from '../lib/bible';
 import { todayKey } from '../lib/dates';
+import { NOTIFICATIONS_EVENT, nativeApp, type NotificationStatus } from '../lib/native';
+import { realToday, type ReminderSettings } from '../lib/reminders';
 import { exportData, useStore, type TextSize, type Theme } from '../lib/store';
 
 export default function Settings() {
@@ -77,6 +79,8 @@ export default function Settings() {
           />
         </div>
       </section>
+
+      {nativeApp && <ReminderSection />}
 
       <section className="stack mt-24">
         <h2 className="tag">Preview</h2>
@@ -172,5 +176,96 @@ export default function Settings() {
       </section>
       {toast}
     </div>
+  );
+}
+
+/** Daily reminder settings. Shown only in the Android app, which does the scheduling. */
+function ReminderSection() {
+  const reminder = useStore((s) => s.settings.reminder);
+  const update = useStore((s) => s.updateSettings);
+  const [status, setStatus] = useState<NotificationStatus>(() => nativeApp?.notificationStatus() ?? 'denied');
+  // The reader switched reminders on but Android has not allowed notifications yet.
+  const [wantOn, setWantOn] = useState(false);
+  const set = (patch: Partial<ReminderSettings>) => update({ reminder: { ...reminder, ...patch } });
+
+  useEffect(() => {
+    const onStatus = (e: Event) => setStatus((e as CustomEvent<NotificationStatus>).detail);
+    window.addEventListener(NOTIFICATIONS_EVENT, onStatus);
+    return () => window.removeEventListener(NOTIFICATIONS_EVENT, onStatus);
+  }, []);
+
+  // Turns reminders on once permission arrives, from the dialog or from the system settings.
+  useEffect(() => {
+    if (wantOn && status === 'granted') {
+      update({ reminder: { ...reminder, enabled: true, enabledOn: realToday() } });
+      setWantOn(false);
+    }
+  }, [wantOn, status, reminder, update]);
+
+  const toggle = (on: boolean) => {
+    if (!on) {
+      set({ enabled: false });
+      setWantOn(false);
+      return;
+    }
+    const now = nativeApp?.notificationStatus() ?? 'denied';
+    setStatus(now);
+    if (now === 'granted') {
+      set({ enabled: true, enabledOn: realToday() });
+    } else {
+      setWantOn(true);
+      if (now === 'prompt') nativeApp?.requestNotificationPermission();
+    }
+  };
+
+  const blocked = (reminder.enabled || wantOn) && status === 'denied';
+
+  return (
+    <section className="stack mt-24">
+      <h2 className="tag">Reminder</h2>
+      <div className="card flat stack">
+        <div className="row-between">
+          <div className="grow">
+            <div style={{ fontWeight: 600 }}>Daily reminder</div>
+            <div className="small muted">One notification a day, at the time you choose, and none on days you've already read.</div>
+          </div>
+          <Switch checked={reminder.enabled || wantOn} onChange={toggle} label="Daily reminder" />
+        </div>
+        {blocked && (
+          <div className="feedback bad stack">
+            <p style={{ margin: 0 }}>Notifications are turned off for Scripture Year in your phone's settings.</p>
+            <button className="btn" onClick={() => nativeApp?.openNotificationSettings()}>
+              Open notification settings
+            </button>
+          </div>
+        )}
+        {reminder.enabled && (
+          <>
+            <div className="divider" />
+            <div className="row-between">
+              <div className="grow" style={{ fontWeight: 600 }}>Time</div>
+              <input
+                type="time"
+                value={reminder.time}
+                onChange={(e) => e.target.value && set({ time: e.target.value })}
+                aria-label="Reminder time"
+                style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', background: 'var(--surface)' }}
+              />
+            </div>
+            <div className="divider" />
+            <div className="row-between">
+              <div className="grow">
+                <div style={{ fontWeight: 600 }}>Gentle catch-up nudges</div>
+                <div className="small muted">After two missed days, a gentler message to help you pick up again.</div>
+              </div>
+              <Switch checked={reminder.catchUp} onChange={(catchUp) => set({ catchUp })} label="Gentle catch-up nudges" />
+            </div>
+            <p className="small muted" style={{ margin: 0 }}>
+              If you miss a week, the reminder comes once a week instead, and after a month it stops until you read again.
+            </p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

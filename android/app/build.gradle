@@ -1,0 +1,91 @@
+// The Android app: a full-screen WebView around the web build (../dist), plus native daily reminders.
+// Build with scripts/build-android.sh, which builds the web app first and sets the version.
+plugins {
+    id 'com.android.application'
+}
+
+def webDist = rootProject.file('../dist')
+def env = System.getenv()
+
+android {
+    namespace 'com.religionapps.scriptureyear'
+    compileSdk 36
+
+    defaultConfig {
+        // Decision for Dexter before the first Play upload: the application ID can never change afterwards.
+        applicationId 'com.religionapps.scriptureyear'
+        minSdk 24
+        targetSdk 36
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName(project.findProperty('versionName') ?: '0.1.0')
+    }
+
+    signingConfigs {
+        // Local test key (android/test-key.jks, not in git) for builds to try on a phone.
+        test {
+            storeFile rootProject.file('test-key.jks')
+            storePassword 'scriptureyear'
+            keyAlias 'test'
+            keyPassword 'scriptureyear'
+        }
+        // Play upload key, supplied through environment variables; never committed.
+        if (env.UPLOAD_KEYSTORE) {
+            upload {
+                storeFile file(env.UPLOAD_KEYSTORE)
+                storePassword env.UPLOAD_KEYSTORE_PASSWORD
+                keyAlias env.UPLOAD_KEY_ALIAS
+                keyPassword env.UPLOAD_KEY_PASSWORD
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.test
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig env.UPLOAD_KEYSTORE ? signingConfigs.upload : signingConfigs.test
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        coreLibraryDesugaringEnabled true
+    }
+
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('generated/webassets')
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+
+// Copies the web build into the APK's assets/www. The service worker is left out:
+// the app already holds every file, and the web code skips registering it in the app.
+def copyWebAssets = tasks.register('copyWebAssets', Sync) {
+    doFirst {
+        if (!new File(webDist, 'index.html').exists()) {
+            throw new GradleException("No web build in ${webDist}. Run `npm run build` first.")
+        }
+    }
+    from(webDist) {
+        exclude { it.relativePath.segments.length == 1 && (it.name == 'sw.js' || it.name.startsWith('workbox-')) }
+    }
+    into layout.buildDirectory.dir('generated/webassets/www')
+}
+tasks.named('preBuild') { dependsOn copyWebAssets }
+
+dependencies {
+    implementation 'androidx.activity:activity:1.13.0'
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.webkit:webkit:1.15.0'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    testImplementation 'junit:junit:4.13.2'
+}

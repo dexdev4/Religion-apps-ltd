@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import TabBar from './components/TabBar';
+import { nativeApp } from './lib/native';
+import { reminderPayload } from './lib/reminders';
 import { useStore } from './lib/store';
 import Memorize from './screens/MemorizeRoutes';
 import Onboarding from './screens/Onboarding';
@@ -45,9 +47,34 @@ function Appearance() {
     if (theme === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', theme);
     root.setAttribute('data-text', textSize);
-    const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12151c' : '#1f2a44');
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'system' && media.matches);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12151c' : '#1f2a44');
+      nativeApp?.setDarkTheme(dark);
+    };
+    apply();
+    // "Automatic" follows the system as it changes.
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
   }, [theme, textSize]);
+  return null;
+}
+
+/** Keeps the Android app's reminder schedule in step with the settings and the days read. */
+function ReminderSync() {
+  const reminder = useStore((s) => s.settings.reminder);
+  const preview = useStore((s) => s.settings.preview);
+  const activity = useStore((s) => s.activity);
+  useEffect(() => {
+    if (!nativeApp) return;
+    const sync = () => nativeApp?.setReminder(reminderPayload(reminder, activity, preview));
+    sync();
+    // Dates move on while the app sits in the background.
+    const onShow = () => document.visibilityState === 'visible' && sync();
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [reminder, preview, activity]);
   return null;
 }
 
@@ -59,6 +86,7 @@ export default function App() {
   return (
     <HashRouter>
       <Appearance />
+      <ReminderSync />
       <Shell>
         <Suspense fallback={<Loading />}>
           <Routes>

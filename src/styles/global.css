@@ -10,6 +10,11 @@
   --line: #e4dccd;
   --primary: #1f2a44;
   --on-primary: #fdf8ee;
+  /* Screen insets: env() in browsers that report them; the Android app (android/) sets --native-inset-*. */
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--native-inset-top, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--native-inset-right, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-inset-bottom, 0px));
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--native-inset-left, 0px));
   --gold: #a87b2e;
   --gold-strong: #8a6220;
   --gold-soft: #f4e7c9;
@@ -104,9 +109,18 @@ a { color: inherit; }
 }
 
 .screen {
-  padding: max(16px, env(safe-area-inset-top)) 20px calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom));
+  padding: max(16px, calc(var(--inset-top) + 8px)) calc(20px + var(--inset-right))
+    calc(var(--tabbar-h) + 32px + var(--inset-bottom)) calc(20px + var(--inset-left));
 }
-.screen.no-tabs { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+.screen.no-tabs { padding-bottom: calc(32px + var(--inset-bottom)); }
+/* Keeps scrolled content from showing through a transparent status bar. */
+body::before {
+  content: '';
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+  height: var(--inset-top);
+  background: var(--bg);
+  pointer-events: none;
+}
 
 /* ---------- Type ---------- */
 
@@ -264,7 +278,7 @@ button.chip.outline { border: 1px solid var(--line); }
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 var(--inset-right) var(--inset-bottom) var(--inset-left);
 }
 .tabbar-inner { max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar-h); }
 .tab {
@@ -420,7 +434,7 @@ button.chip.outline { border: 1px solid var(--line); }
   border-radius: 22px 22px 0 0;
   display: flex; flex-direction: column;
   animation: rise 0.25s ease;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--inset-bottom);
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 8px 20px; border-bottom: 1px solid var(--line); }
 .sheet-head h2 { font-size: 16px; margin: 0; }
@@ -483,7 +497,7 @@ button.chip.outline { border: 1px solid var(--line); }
 .empty { text-align: center; padding: 28px 12px; color: var(--muted); }
 
 .toast {
-  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + 20px + var(--inset-bottom)); transform: translateX(-50%);
   background: var(--primary); color: var(--on-primary);
   padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 60;
   animation: rise 0.2s ease;
