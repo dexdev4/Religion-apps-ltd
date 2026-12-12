@@ -13,7 +13,9 @@ if (params.has('date')) {
   useStore.getState().updateSettings({ dateOverride: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null });
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// The Android app (android/) serves every file from the APK and marks its user agent, so it skips the service worker.
+const inAndroidApp = navigator.userAgent.includes('ScriptureYearApp');
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !inAndroidApp) {
   import('virtual:pwa-register')
     .then(({ registerSW }) => registerSW({ immediate: true }))
     .catch(() => {});

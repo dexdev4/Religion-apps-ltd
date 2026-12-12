@@ -8,3 +8,5 @@ coverage
 test-results
 screenshots
 *.tsbuildinfo
+build
+android/test-key.jks
