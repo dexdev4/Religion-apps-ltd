@@ -31,6 +31,8 @@ export default function Review() {
   const [questions, setQuestions] = useState(() => shuffled(monthQuestions(month, canon), `${ym}-${Date.now()}`).slice(0, COUNT));
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
+  // The best result from before this attempt, kept for the result screen (the store updates when it is saved).
+  const [earlier, setEarlier] = useState<typeof prev | undefined>(undefined);
 
   if (!plan || !artifact || !open) {
     return (
@@ -108,6 +110,7 @@ export default function Review() {
               if (index + 1 < questions.length) setIndex(index + 1);
               else {
                 const finalPercent = Math.round((correct / questions.length) * 100);
+                setEarlier(prev);
                 recordReview(ym, finalPercent, tierFor(finalPercent));
                 setPhase('result');
               }
@@ -129,7 +132,7 @@ export default function Review() {
               <div><TierBadge tier={tier} /></div>
               <div className="title-md">{artifact.name}</div>
               <p className="small muted" style={{ margin: 0 }}>
-                {prev?.tier && prev.best >= percent ? 'Your earlier, better result still stands.' : 'Added to your collection.'}
+                {earlier?.tier && earlier.best >= percent ? 'Your earlier, better result still stands.' : 'Added to your collection.'}
               </p>
               <Link to={`/collection/${month}`} className="btn gold block">See it in your collection</Link>
             </div>
@@ -141,7 +144,7 @@ export default function Review() {
           <button
             className="btn block"
             onClick={() => {
-              setQuestions(shuffled(monthQuestions(month), `${ym}-${Date.now()}`).slice(0, COUNT));
+              setQuestions(shuffled(monthQuestions(month, canon), `${ym}-${Date.now()}`).slice(0, COUNT));
               setIndex(0);
               setCorrect(0);
               setPhase('intro');
