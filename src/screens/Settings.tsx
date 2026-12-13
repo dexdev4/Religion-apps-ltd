@@ -3,7 +3,7 @@ import { Segmented, Switch, TopBar, useToast } from '../components/ui';
 import type { Canon } from '../lib/bible';
 import { TRANSLATION } from '../lib/bible';
 import { todayKey } from '../lib/dates';
-import { NOTIFICATIONS_EVENT, nativeApp, type NotificationStatus } from '../lib/native';
+import { FILE_SAVED_EVENT, NOTIFICATIONS_EVENT, nativeApp, type NotificationStatus } from '../lib/native';
 import { realToday, type ReminderSettings } from '../lib/reminders';
 import { exportData, useStore, type TextSize, type Theme } from '../lib/store';
 
@@ -16,12 +16,29 @@ export default function Settings() {
   const [confirmReset, setConfirmReset] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
+  // In the Android app the system's save screen writes the file; the result comes back as an event.
+  useEffect(() => {
+    if (!nativeApp) return;
+    const onSaved = (e: Event) => {
+      const result = (e as CustomEvent<string>).detail;
+      if (result === 'saved') showToast('Backup saved');
+      else if (result === 'failed') showToast("Couldn't save the backup");
+    };
+    window.addEventListener(FILE_SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(FILE_SAVED_EVENT, onSaved);
+  }, [showToast]);
+
   const download = () => {
+    const name = `scripture-year-backup-${todayKey()}.json`;
+    if (nativeApp) {
+      nativeApp.saveFile(name, exportData());
+      return;
+    }
     const blob = new Blob([exportData()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `scripture-year-backup-${todayKey()}.json`;
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast('Backup downloaded');
@@ -220,6 +237,8 @@ function ReminderSection() {
   };
 
   const blocked = (reminder.enabled || wantOn) && status === 'denied';
+  // On after a restore on another phone, which has not been asked yet.
+  const notAsked = reminder.enabled && !wantOn && status === 'prompt';
 
   return (
     <section className="stack mt-24">
@@ -237,6 +256,14 @@ function ReminderSection() {
             <p style={{ margin: 0 }}>Notifications are turned off for Scripture Year in your phone's settings.</p>
             <button className="btn" onClick={() => nativeApp?.openNotificationSettings()}>
               Open notification settings
+            </button>
+          </div>
+        )}
+        {notAsked && (
+          <div className="feedback bad stack">
+            <p style={{ margin: 0 }}>Scripture Year needs permission to send notifications on this phone.</p>
+            <button className="btn" onClick={() => nativeApp?.requestNotificationPermission()}>
+              Allow notifications
             </button>
           </div>
         )}

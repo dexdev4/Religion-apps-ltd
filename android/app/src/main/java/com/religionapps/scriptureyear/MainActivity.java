@@ -10,6 +10,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -19,6 +21,7 @@ import android.widget.FrameLayout;
 import androidx.activity.ComponentActivity;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
@@ -29,6 +32,11 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
+
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Shows the web app full screen. Files come from assets/www under Android's reserved https origin
@@ -43,6 +51,39 @@ public class MainActivity extends ComponentActivity {
     private NativeBridge bridge;
     private OnBackPressedCallback back;
     private Speech speech;
+
+    /** Text waiting to be written once the reader has chosen where to save it. */
+    private String pendingSave;
+    /** The page's file input, waiting for the reader to pick a file. */
+    private ValueCallback<Uri[]> pendingChooser;
+
+    // Backups: the page cannot download a file inside the app, so it asks the system's "save as" screen.
+    private final ActivityResultLauncher<String> saveDocument =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), uri -> {
+                String text = pendingSave;
+                pendingSave = null;
+                String result = "cancelled";
+                if (uri != null && text != null) {
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new java.io.IOException("No output stream");
+                        out.write(text.getBytes(StandardCharsets.UTF_8));
+                        result = "saved";
+                    } catch (Exception e) {
+                        result = "failed";
+                    }
+                }
+                dispatch("scriptureyear-file-saved", result);
+            });
+
+    // Restoring a backup: the page's file input opens the system file picker.
+    private final ActivityResultLauncher<Intent> chooseFile =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (ActivityResult result) -> {
+                if (pendingChooser != null) {
+                    pendingChooser.onReceiveValue(
+                            WebChromeClient.FileChooserParams.parseResult(result.getResultCode(), result.getData()));
+                    pendingChooser = null;
+                }
+            });
 
     private final ActivityResultLauncher<String> notificationPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -106,6 +147,28 @@ public class MainActivity extends ComponentActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 pushInsets();
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingChooser != null) pendingChooser.onReceiveValue(null);
+                pendingChooser = callback;
+                // The only file input is Restore backup. Some file managers label .json files as plain text or
+                // generic data, so those are offered too; the page checks the contents.
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("*/*")
+                        .putExtra(Intent.EXTRA_MIME_TYPES,
+                                new String[] {"application/json", "text/plain", "application/octet-stream"});
+                try {
+                    chooseFile.launch(pick);
+                } catch (ActivityNotFoundException e) {
+                    pendingChooser = null;
+                    callback.onReceiveValue(null);
+                }
+                return true;
             }
         });
 
@@ -204,6 +267,23 @@ public class MainActivity extends ComponentActivity {
             }));
         }
         return speech;
+    }
+
+    /** Asks where to save a file, then writes the text there; a "scriptureyear-file-saved" event reports back. */
+    void saveFile(String name, String text) {
+        pendingSave = text;
+        try {
+            saveDocument.launch(name);
+        } catch (ActivityNotFoundException e) {
+            pendingSave = null;
+            dispatch("scriptureyear-file-saved", "failed");
+        }
+    }
+
+    private void dispatch(String event, String detail) {
+        if (webView == null) return;
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('" + event + "',{detail:"
+                + JSONObject.quote(detail) + "}))", null);
     }
 
     void share(String text) {

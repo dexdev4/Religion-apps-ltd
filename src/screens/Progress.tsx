@@ -4,13 +4,24 @@ import { MONTHS } from '../content/months';
 import { artifactForMonth } from '../content/artifacts';
 import { ChevronLeft, ChevronRight, FlameIcon } from '../components/Icons';
 import { Bar, TierBadge } from '../components/ui';
-import { fromKey, monthName, parts } from '../lib/dates';
+import { formatLong, fromKey, monthName, parts } from '../lib/dates';
 import { focusFor } from '../lib/focus';
-import { dayState, isRestDay, isWritten, monthDays, planDays } from '../lib/plan';
+import { dayState, isRestDay, isWritten, monthDays, planDays, type DayState } from '../lib/plan';
 import { useStore, useToday } from '../lib/store';
 import { bestStreak, currentStreak, GRACE_DAYS_PER_MONTH } from '../lib/streak';
 
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** What a screen reader hears for each calendar day. */
+const STATE_LABEL: Record<DayState, string> = {
+  done: 'done',
+  today: 'today',
+  open: 'open to catch up',
+  missed: 'closed',
+  upcoming: 'not open yet',
+  rest: 'rest day',
+  unwritten: 'no session',
+};
 
 export default function Progress() {
   const today = useToday();
@@ -29,7 +40,8 @@ export default function Progress() {
   const answered = results.reduce((n, r) => n + r.total, 0);
   const correct = results.reduce((n, r) => n + r.correct, 0);
   const learned = Object.values(memory).filter((m) => m.status === 'review').length;
-  const artifacts = Object.values(reviews).filter((r) => r.tier).length;
+  // One per month, however many years it has been earned.
+  const artifacts = new Set(Object.entries(reviews).filter(([, r]) => r.tier).map(([ym]) => ym.slice(5))).size;
 
   const keys = monthDays(view.year, view.month);
   const offset = (fromKey(keys[0]).getDay() + 6) % 7;
@@ -84,9 +96,9 @@ export default function Progress() {
             const label = parts(k).day;
             const cls = `d ${st}`;
             return st === 'done' || st === 'today' || st === 'open' ? (
-              <Link key={k} to={`/session/${k}`} className={cls} aria-label={`${k}: ${st}`}>{label}</Link>
+              <Link key={k} to={`/session/${k}`} className={cls} aria-label={`${formatLong(k)}: ${STATE_LABEL[st]}`}>{label}</Link>
             ) : (
-              <div key={k} className={cls} aria-label={`${k}: ${st}`}>{label}</div>
+              <div key={k} className={cls} aria-label={`${formatLong(k)}: ${STATE_LABEL[st]}`}>{label}</div>
             );
           })}
         </div>

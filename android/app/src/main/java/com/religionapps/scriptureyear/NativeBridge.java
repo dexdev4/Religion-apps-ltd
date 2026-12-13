@@ -89,6 +89,12 @@ final class NativeBridge {
         activity.speech().stop();
     }
 
+    /** Saves text to a file the reader picks; answers with a "scriptureyear-file-saved" event. */
+    @JavascriptInterface
+    public void saveFile(String name, String text) {
+        activity.runOnUiThread(() -> activity.saveFile(name, text));
+    }
+
     /** Opens the system share sheet with plain text. */
     @JavascriptInterface
     public void share(String text) {

@@ -20,6 +20,8 @@ export interface NativeApp {
   stopSpeaking(): void;
   /** Opens the system share sheet with plain text. */
   share(text: string): void;
+  /** Asks where to save a file and writes the text there; a "scriptureyear-file-saved" event reports back. */
+  saveFile(name: string, text: string): void;
 }
 
 export const nativeApp: NativeApp | undefined = (window as unknown as { ScriptureYearApp?: NativeApp })
@@ -27,6 +29,8 @@ export const nativeApp: NativeApp | undefined = (window as unknown as { Scriptur
 
 export const NOTIFICATIONS_EVENT = 'scriptureyear-notifications';
 export const SPEECH_EVENT = 'scriptureyear-speech';
+/** Its detail is "saved", "cancelled" or "failed". */
+export const FILE_SAVED_EVENT = 'scriptureyear-file-saved';
 
 /** Sets --native-inset-* before the first render, so nothing jumps; the app updates them after that. */
 export function applyNativeInsets(): void {
