@@ -1,5 +1,6 @@
 // Everything the app remembers. It is kept only on this device (localStorage).
 
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Canon } from './bible';
@@ -208,10 +209,40 @@ export const useStore = create<AppState>()(
   ),
 );
 
-/** Re-renders when "today" may have changed (date override), and returns it. */
+// The date can change while the app stays open, or while it waits in the background overnight (usual on
+// Android). Screens re-render when it does: checked every minute and whenever the app comes back into view.
+const dayListeners = new Set<() => void>();
+let lastDay = '';
+function checkDay() {
+  const now = todayKey();
+  if (now !== lastDay) {
+    lastDay = now;
+    dayListeners.forEach((l) => l());
+  }
+}
+let dayTimer: number | undefined;
+function subscribeDay(listener: () => void) {
+  if (dayListeners.size === 0) {
+    lastDay = todayKey();
+    dayTimer = window.setInterval(checkDay, 60_000);
+    document.addEventListener('visibilitychange', checkDay);
+    window.addEventListener('focus', checkDay);
+  }
+  dayListeners.add(listener);
+  return () => {
+    dayListeners.delete(listener);
+    if (dayListeners.size === 0) {
+      window.clearInterval(dayTimer);
+      document.removeEventListener('visibilitychange', checkDay);
+      window.removeEventListener('focus', checkDay);
+    }
+  };
+}
+
+/** Today's date (or the testing override), re-rendering when it changes. */
 export function useToday(): DayKey {
   useStore((s) => s.settings.dateOverride);
-  return todayKey();
+  return useSyncExternalStore(subscribeDay, todayKey);
 }
 
 export function exportData(): string {
