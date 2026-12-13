@@ -34,6 +34,9 @@ interface Props {
 
 export function QuestionCard({ question, note, onAnswered, onNext, nextLabel = 'Next' }: Props) {
   const [result, setResult] = useState<boolean | null>(null);
+  // A fresh order each time the question is shown, so a returning question is answered by its content,
+  // not by remembering which position held the answer.
+  const [seed] = useState(() => `${question.id}-${Date.now()}-${Math.random()}`);
   const [showRef, setShowRef] = useState(false);
 
   const answer = (correct: boolean) => {
@@ -49,10 +52,10 @@ export function QuestionCard({ question, note, onAnswered, onNext, nextLabel = '
         {note && <span className="chip outline tiny">{note}</span>}
       </div>
 
-      {question.type === 'mc' && <Mc q={question} result={result} onAnswer={answer} />}
-      {question.type === 'where' && <Where q={question} result={result} onAnswer={answer} />}
-      {question.type === 'cloze' && <Cloze q={question} result={result} onAnswer={answer} />}
-      {question.type === 'order' && <Order q={question} result={result} onAnswer={answer} />}
+      {question.type === 'mc' && <Mc q={question} seed={seed} result={result} onAnswer={answer} />}
+      {question.type === 'where' && <Where q={question} seed={seed} result={result} onAnswer={answer} />}
+      {question.type === 'cloze' && <Cloze q={question} seed={seed} result={result} onAnswer={answer} />}
+      {question.type === 'order' && <Order q={question} seed={seed} result={result} onAnswer={answer} />}
 
       {result !== null && (
         <div className={`feedback ${result ? 'good' : 'bad'}`} aria-live="polite">
@@ -77,7 +80,7 @@ export function QuestionCard({ question, note, onAnswered, onNext, nextLabel = '
   );
 }
 
-type Sub<T> = { q: T; result: boolean | null; onAnswer: (correct: boolean) => void };
+type Sub<T> = { q: T; seed: string; result: boolean | null; onAnswer: (correct: boolean) => void };
 
 function Options({
   options,
@@ -121,9 +124,9 @@ function Options({
   );
 }
 
-function Mc({ q, result, onAnswer }: Sub<Extract<Question, { type: 'mc' }>>) {
+function Mc({ q, seed, result, onAnswer }: Sub<Extract<Question, { type: 'mc' }>>) {
   const correct = q.options[q.answer];
-  const options = useMemo(() => shuffled(q.options, q.id), [q]);
+  const options = useMemo(() => shuffled(q.options, seed), [q, seed]);
   return (
     <>
       <h2 className="title-md" style={{ fontSize: 20, lineHeight: 1.35 }}>{q.prompt}</h2>
@@ -132,10 +135,10 @@ function Mc({ q, result, onAnswer }: Sub<Extract<Question, { type: 'mc' }>>) {
   );
 }
 
-function Where({ q, result, onAnswer }: Sub<Extract<Question, { type: 'where' }>>) {
+function Where({ q, seed, result, onAnswer }: Sub<Extract<Question, { type: 'where' }>>) {
   const { data: text } = useVerseText(q.ref);
   const correct = formatRef(q.ref);
-  const options = useMemo(() => shuffled([q.ref, ...q.distractors].map((r) => formatRef(r)), q.id), [q]);
+  const options = useMemo(() => shuffled([q.ref, ...q.distractors].map((r) => formatRef(r)), seed), [q, seed]);
   return (
     <>
       <h2 className="title-md" style={{ fontSize: 20 }}>Where is this verse found?</h2>
@@ -145,11 +148,11 @@ function Where({ q, result, onAnswer }: Sub<Extract<Question, { type: 'where' }>
   );
 }
 
-function Cloze({ q, result, onAnswer }: Sub<Extract<Question, { type: 'cloze' }>>) {
+function Cloze({ q, seed, result, onAnswer }: Sub<Extract<Question, { type: 'cloze' }>>) {
   const { data: text } = useVerseText(q.ref);
   const parts = text ? splitAround(text, q.blank) : null;
   const word = parts?.[1] ?? q.blank;
-  const options = useMemo(() => shuffled([q.blank, ...q.distractors], q.id), [q]);
+  const options = useMemo(() => shuffled([q.blank, ...q.distractors], seed), [q, seed]);
   return (
     <>
       <h2 className="title-md" style={{ fontSize: 20 }}>Fill in the missing word</h2>
@@ -172,12 +175,12 @@ function Cloze({ q, result, onAnswer }: Sub<Extract<Question, { type: 'cloze' }>
   );
 }
 
-function Order({ q, result, onAnswer }: Sub<Extract<Question, { type: 'order' }>>) {
+function Order({ q, seed, result, onAnswer }: Sub<Extract<Question, { type: 'order' }>>) {
   const pool = useMemo(() => {
-    let s = shuffled(q.items, q.id);
+    let s = shuffled(q.items, seed);
     if (s.every((x, i) => x === q.items[i])) s = [...s.slice(1), s[0]];
     return s;
-  }, [q]);
+  }, [q, seed]);
   const [picked, setPicked] = useState<string[]>([]);
   const remaining = pool.filter((x) => !picked.includes(x));
 
