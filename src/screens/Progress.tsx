@@ -67,7 +67,8 @@ export default function Progress() {
         <div className="grow">
           <div className="title-lg">{streak} {streak === 1 ? 'day' : 'days'}</div>
           <div className="small muted">
-            Current streak · best {best}. Up to {GRACE_DAYS_PER_MONTH} missed days a month won't break it.
+            Current streak · best {best}.{' '}
+            {GRACE_DAYS_PER_MONTH === 1 ? 'One missed day' : `Up to ${GRACE_DAYS_PER_MONTH} missed days`} a month won't break it.
           </div>
         </div>
       </div>

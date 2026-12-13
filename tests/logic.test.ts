@@ -80,22 +80,27 @@ describe('memory practice', () => {
 
 describe('streaks', () => {
   const set = (...days: string[]) => new Set(days);
-  it('counts consecutive days and forgives two misses a month', () => {
+  it('counts consecutive days and forgives one miss a month', () => {
     expect(currentStreak(set('2027-01-01', '2027-01-02', '2027-01-03'), '2027-01-03')).toBe(3);
     expect(currentStreak(set('2027-01-01', '2027-01-02'), '2027-01-03')).toBe(2); // today not done yet
-    expect(currentStreak(set('2027-01-01', '2027-01-03', '2027-01-05'), '2027-01-05')).toBe(3);
+    expect(currentStreak(set('2027-01-01', '2027-01-02', '2027-01-04', '2027-01-05'), '2027-01-05')).toBe(4);
+    // A second miss in the same month ends the streak.
+    expect(currentStreak(set('2027-01-01', '2027-01-03', '2027-01-05'), '2027-01-05')).toBe(2);
+    // Each month has its own grace day.
+    expect(currentStreak(set('2027-01-30', '2027-02-01', '2027-02-03'), '2027-02-03')).toBe(3);
     expect(currentStreak(set('2027-01-01', '2027-01-05'), '2027-01-05')).toBe(1);
     expect(currentStreak(set('2027-01-01'), '2027-01-10')).toBe(0);
   });
   it('tracks the best streak', () => {
     expect(bestStreak(set('2027-01-01', '2027-01-02', '2027-01-03', '2027-01-10'), '2027-01-10')).toBe(3);
+    expect(bestStreak(set('2027-01-01', '2027-01-03', '2027-01-04', '2027-01-06'), '2027-01-06')).toBe(3);
   });
   it('passes over rest days without using a grace day', () => {
-    // February 2028 has a 29th with no reading. Two other February days are missed.
-    const active = set('2028-02-20', '2028-02-21', '2028-02-22', '2028-02-24', '2028-02-26', '2028-02-27', '2028-02-28', '2028-03-01');
-    expect(currentStreak(active, '2028-03-01', isRestDay)).toBe(8);
-    expect(currentStreak(active, '2028-03-01')).toBe(5); // counted as a miss, the 29th uses up a grace day
-    expect(bestStreak(active, '2028-03-01', isRestDay)).toBe(8);
+    // February 2028 has a 29th with no reading. One other February day, the 25th, is missed.
+    const active = set('2028-02-20', '2028-02-21', '2028-02-22', '2028-02-23', '2028-02-24', '2028-02-26', '2028-02-27', '2028-02-28', '2028-03-01');
+    expect(currentStreak(active, '2028-03-01', isRestDay)).toBe(9);
+    expect(currentStreak(active, '2028-03-01')).toBe(4); // counted as a miss, the 29th uses up February's grace day
+    expect(bestStreak(active, '2028-03-01', isRestDay)).toBe(9);
   });
 });
 
