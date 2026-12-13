@@ -3,12 +3,12 @@ import { artifactForMonth, withThe } from '../content/artifacts';
 import { getMonth } from '../content/months';
 import { ArrowRight, ChevronRight, ClockIcon, FlameIcon, GearIcon, CheckIcon, BookmarkIcon } from '../components/Icons';
 import { Ring } from '../components/ui';
-import { diffDays, formatLong, formatShort, monthName, parts, type DayKey } from '../lib/dates';
+import { addDays, diffDays, formatLong, formatShort, monthName, parts, type DayKey } from '../lib/dates';
 import { featuredDay, focusFor } from '../lib/focus';
 import { isDue } from '../lib/memory';
 import {
   LAUNCH, allMemoryVerses, dayPlanFor, dayState, formatReadings, hiddenQuestionIds, isRestDay, planDays, readingsFor,
-  reviewOpen,
+  closesOn, previousOpenMonth, reviewOpen,
 } from '../lib/plan';
 import { dueCards } from '../lib/srs';
 import { useStore, useToday } from '../lib/store';
@@ -89,11 +89,21 @@ export default function Today() {
   const featured = featuredDay(focus, today, days);
   const featuredPlan = featured ? dayPlanFor(featured) : undefined;
   const featuredDone = featured ? !!days[featured] : false;
-  const catchUp = keys.filter((k) => {
-    if (k === featured) return false;
-    const st = dayState(k, today, !!days[k], focus.early);
-    return st === 'open' && (!focus.early || k < (featured ?? '9999'));
-  });
+  // Last month's unfinished days stay open until this month ends; they come first, since they close soonest.
+  const prev = focus.early ? null : previousOpenMonth(today, settings.preview);
+  const prevOpen = prev ? planDays(prev.year, prev.month).filter((k) => dayState(k, today, !!days[k], false) === 'open') : [];
+  const catchUp = [
+    ...prevOpen,
+    ...keys.filter((k) => {
+      if (k === featured) return false;
+      const st = dayState(k, today, !!days[k], focus.early);
+      return st === 'open' && (!focus.early || k < (featured ?? '9999'));
+    }),
+  ];
+  const prevMonthKey = prev ? `${prev.year}-${String(prev.month).padStart(2, '0')}` : null;
+  // Last month's review, until it closes, while it has not been passed.
+  const showPrevReview = !!prev && !!prevMonthKey && !reviews[prevMonthKey]?.tier;
+  const lastOpenDay = prev ? addDays(closesOn(prev.year, prev.month), -1) : null;
   const coming = keys.filter((k) => k > (featured ?? today) && !days[k]).slice(0, 3);
   const monthKey = `${focus.year}-${String(focus.month).padStart(2, '0')}`;
   const showReview = reviewOpen(focus.year, focus.month, today, settings.preview);
@@ -161,7 +171,7 @@ export default function Today() {
           </p>
           {catchUp.length > 0 ? (
             <button className="btn block primary mt-8" onClick={() => navigate(`/session/${catchUp[0]}`)}>
-              Catch up on day {parts(catchUp[0]).day} <ArrowRight size={18} />
+              Catch up on {formatShort(catchUp[0])} <ArrowRight size={18} />
             </button>
           ) : (
             <Link to="/memorize" className="btn block mt-8">
@@ -177,6 +187,19 @@ export default function Today() {
           <h2 className="title-lg">All caught up</h2>
           <p className="muted" style={{ margin: 0 }}>Every day of {monthName(focus.month)} is done.</p>
         </div>
+      )}
+
+      {showPrevReview && prev && (
+        <Link to={`/review/${prevMonthKey}`} className="card card-link row" style={{ gap: 14, marginBottom: 14 }}>
+          <div className="grow">
+            <div className="eyebrow" style={{ marginBottom: 2 }}>{monthName(prev.month)} review</div>
+            <div className="title-md">
+              {reviews[prevMonthKey!] ? `Best so far: ${reviews[prevMonthKey!].best}%` : `Earn ${withThe(artifactForMonth(prev.month))}`}
+            </div>
+            <div className="small muted">Open until {formatShort(lastOpenDay!)}</div>
+          </div>
+          <ChevronRight className="muted" />
+        </Link>
       )}
 
       {showReview && (
@@ -218,9 +241,14 @@ export default function Today() {
           <h3 className="tag" style={{ marginBottom: 6 }}>Catch up</h3>
           <div className="card flat tight list">
             {catchUp.slice(0, 5).map((k) => (
-              <DayRow key={k} dayKey={k} />
+              <DayRow key={k} dayKey={k} showMonth={parts(k).month !== focus.month} />
             ))}
           </div>
+          {catchUp.length > 5 && (
+            <p className="small muted center" style={{ margin: '8px 0 0' }}>
+              {catchUp.length - 5} more in <Link to="/progress">Progress</Link>
+            </p>
+          )}
         </section>
       )}
 
@@ -237,14 +265,15 @@ export default function Today() {
 
       {versesThisMonth.length > 0 && (
         <p className="small muted center mt-24">
-          {versesThisMonth.length} memory verses this month · <Link to="/memorize">see them</Link>
+          {versesThisMonth.length} memory {versesThisMonth.length === 1 ? 'verse' : 'verses'} this month ·{' '}
+          <Link to="/memorize">{versesThisMonth.length === 1 ? 'see it' : 'see them'}</Link>
         </p>
       )}
     </div>
   );
 }
 
-function DayRow({ dayKey, dim }: { dayKey: DayKey; dim?: boolean }) {
+function DayRow({ dayKey, dim, showMonth }: { dayKey: DayKey; dim?: boolean; showMonth?: boolean }) {
   const plan = dayPlanFor(dayKey);
   const canon = useStore((s) => s.settings.canon);
   if (!plan) return null;
@@ -253,7 +282,10 @@ function DayRow({ dayKey, dim }: { dayKey: DayKey; dim?: boolean }) {
       <div className="order-num" style={{ width: 34, height: 34, fontSize: 13 }}>{parts(dayKey).day}</div>
       <div className="grow">
         <div style={{ fontWeight: 600 }}>{plan.title}</div>
-        <div className="small muted">{formatReadings(readingsFor(plan, canon))}</div>
+        <div className="small muted">
+          {showMonth && `${formatShort(dayKey)} · `}
+          {formatReadings(readingsFor(plan, canon))}
+        </div>
       </div>
       {!dim && <ChevronRight className="muted" size={18} />}
     </>

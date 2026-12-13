@@ -83,6 +83,19 @@ export function reviewOpen(year: number, month: number, today: DayKey, preview: 
   return today >= opens && today < closesOn(year, month);
 }
 
+/**
+ * Last month, while its days and review are still open (they close when this month ends).
+ * Null before the plan's first month is over, and in preview, where only the preview month is shown.
+ */
+export function previousOpenMonth(today: DayKey, preview: boolean): { year: number; month: number } | null {
+  if (preview) return null;
+  const { year, month } = parts(today);
+  const prev = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+  const firstDay = makeKey(prev.year, prev.month, 1);
+  if (firstDay < LAUNCH || !isWritten(prev.month) || today >= closesOn(prev.year, prev.month)) return null;
+  return prev;
+}
+
 export type Tier = 'bronze' | 'silver' | 'gold';
 
 export function tierFor(percent: number): Tier | null {

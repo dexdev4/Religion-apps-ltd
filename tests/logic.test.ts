@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { expandRef, formatRef, parseRef, refExists } from '../src/lib/bible';
 import { addDays, diffDays } from '../src/lib/dates';
 import { allowedMistakes, hiddenIndices, memoryLevel, recordRecall, startMemory, tokenize } from '../src/lib/memory';
-import { dayQuestions, daySummary, dayState, hiddenQuestionIds, isRestDay, planDays, readingsFor, reviewOpen, tierFor } from '../src/lib/plan';
+import { dayQuestions, daySummary, dayState, hiddenQuestionIds, isRestDay, planDays, previousOpenMonth, readingsFor, reviewOpen, tierFor } from '../src/lib/plan';
 import { dueCards, reviewCard } from '../src/lib/srs';
 import { bestStreak, currentStreak } from '../src/lib/streak';
 import { getMonth } from '../src/content/months';
@@ -101,6 +101,21 @@ describe('streaks', () => {
     expect(currentStreak(active, '2028-03-01', isRestDay)).toBe(9);
     expect(currentStreak(active, '2028-03-01')).toBe(4); // counted as a miss, the 29th uses up February's grace day
     expect(bestStreak(active, '2028-03-01', isRestDay)).toBe(9);
+  });
+});
+
+describe('last month while it stays open', () => {
+  it('is last month until this month ends, never before the plan starts or in preview', () => {
+    expect(previousOpenMonth('2027-02-10', false)).toEqual({ year: 2027, month: 1 });
+    expect(previousOpenMonth('2027-02-28', false)).toEqual({ year: 2027, month: 1 });
+    expect(previousOpenMonth('2028-01-15', false)).toEqual({ year: 2027, month: 12 });
+    expect(previousOpenMonth('2027-01-20', false)).toBeNull(); // December 2026 is before the plan
+    expect(previousOpenMonth('2027-02-10', true)).toBeNull();
+    // Its days and review are open until the end of this month.
+    expect(dayState('2027-01-05', '2027-02-28', false, false)).toBe('open');
+    expect(dayState('2027-01-05', '2027-03-01', false, false)).toBe('missed');
+    expect(reviewOpen(2027, 1, '2027-02-28', false)).toBe(true);
+    expect(reviewOpen(2027, 1, '2027-03-01', false)).toBe(false);
   });
 });
 

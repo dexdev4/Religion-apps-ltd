@@ -7,7 +7,7 @@ import { ARTIFACTS, artifactForMonth } from '../content/artifacts';
 import { formatRef } from '../lib/bible';
 import { monthName } from '../lib/dates';
 import { focusFor } from '../lib/focus';
-import { TIER_RANK, isWritten, previewYear, reviewOpen, type Tier } from '../lib/plan';
+import { TIER_RANK, isWritten, previousOpenMonth, previewYear, reviewOpen, type Tier } from '../lib/plan';
 import { useStore, useToday, type ReviewResult } from '../lib/store';
 import { InspectScene, ShelfScene, type ShelfItem } from '../three/scenes';
 
@@ -93,7 +93,9 @@ function Inspect({ month }: { month: number }) {
   const [openRef, setOpenRef] = useState<string | null>(null);
 
   const focus = focusFor(today, preview);
-  const year = focus?.month === month ? focus.year : previewYear(today, month);
+  // This month's review, last month's while it stays open, or else the next time this month comes round.
+  const prev = previousOpenMonth(today, preview);
+  const year = focus?.month === month ? focus.year : prev?.month === month ? prev.year : previewYear(today, month);
   const ym = `${year}-${String(month).padStart(2, '0')}`;
   const canReview = reviewOpen(year, month, today, preview);
   const result = Object.entries(reviews)
