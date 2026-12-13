@@ -68,6 +68,10 @@ It needs JDK 17 or later and the Android SDK (platform 36, build-tools 36) throu
 
 Reminder rules (`android/app/src/main/java/.../ReminderPlan.java`, with unit tests): at most one notification a day at the reader's time, none on days already read or on rest days, nothing between 9:30 PM and 7 AM unless that is the time they chose, a gentler catch-up message after 2 missed days, weekly after 7, and none after 30 until they read again.
 
+### Privacy policy and licenses
+
+`PRIVACY.md` is the privacy policy, shown in the app under Settings → Privacy policy. Google Play also needs it at a public web address. Fill in the developer name and contact email (marked in brackets) before release. The build writes `licenses.txt` from the packages actually bundled, plus the Android libraries in `scripts/notices/`; it appears under Settings → Open-source licenses. A bundled package without a license file stops the build until its license is added to `scripts/notices/`.
+
 ### Layout
 
 - `src/content/`: the reading plan, each month's days, questions and memory verses (`january.ts` to `december.ts`, written with the builders in `helpers.ts`), and the artifacts

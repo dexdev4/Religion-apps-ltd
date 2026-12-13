@@ -4,6 +4,7 @@ import TabBar from './components/TabBar';
 import { nativeApp } from './lib/native';
 import { reminderPayload } from './lib/reminders';
 import { useStore } from './lib/store';
+import { Licenses, Privacy } from './screens/About';
 import Memorize from './screens/MemorizeRoutes';
 import Onboarding from './screens/Onboarding';
 import Progress from './screens/Progress';
@@ -102,6 +103,8 @@ export default function App() {
             <Route path="/review/:ym" element={<Review />} />
             <Route path="/progress" element={<Progress />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/privacy" element={<Privacy />} />
+            <Route path="/settings/licenses" element={<Licenses />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

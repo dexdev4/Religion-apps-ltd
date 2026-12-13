@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Segmented, Switch, TopBar, useToast } from '../components/ui';
 import type { Canon } from '../lib/bible';
 import { TRANSLATION } from '../lib/bible';
@@ -190,6 +191,10 @@ export default function Settings() {
           </p>
           <p className="muted" style={{ margin: 0 }}>Bible text: {TRANSLATION.note}</p>
           <p className="muted" style={{ margin: 0 }}>Version {__APP_VERSION__}</p>
+          <div className="row wrap" style={{ gap: 16 }}>
+            <Link to="/settings/privacy">Privacy policy</Link>
+            <Link to="/settings/licenses">Open-source licenses</Link>
+          </div>
         </div>
       </section>
       {toast}
