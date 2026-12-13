@@ -58,7 +58,7 @@ Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). Th
 
 ### Android app
 
-`android/` is a small native app around the web build: a full-screen WebView that serves `dist/` from inside the app (no service worker, works offline), edge to edge, with the system back gesture and opt-in daily reminders scheduled natively. It targets Android 16 (API 36), as Google Play requires for new apps.
+`android/` is a small native app around the web build: a full-screen WebView that serves `dist/` from inside the app (no service worker, works offline), edge to edge, with the system back gesture. It targets Android 16 (API 36), as Google Play requires for new apps. A few things a WebView can't do on its own go through a small bridge (`window.ScriptureYearApp`, typed in `src/lib/native.ts`): opt-in daily reminders scheduled natively, reading aloud with the phone's text-to-speech, the system share sheet, and saving and opening backup files.
 
 ```sh
 scripts/build-android.sh   # web build, Android unit tests and lint, then build/scripture-year.apk and .aab
