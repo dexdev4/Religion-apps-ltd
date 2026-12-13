@@ -4,7 +4,8 @@
 
 ## What's in it
 
-- **Daily session (about 10 minutes):** a summary of the day's chapters, one key passage to read in full (with text-to-speech), and a six-question quiz. Every answer comes with an explanation and a link to the verse.
+- **Daily session (about 10 minutes):** a summary of the day's chapters, one key passage to read in full, and a six-question quiz. Every answer comes with an explanation and a link to the verse.
+- **Read aloud:** listen to any chapter, the day's chapters, the key passage or a memory verse, read verse by verse with the verse highlighted as it goes. Pause and resume, step back or on a verse, choose a speed (0.75× to 1.5×), start from any verse, and carry on into the next chapter. It uses the device's own text-to-speech voice, so it works without an internet connection when the phone has a voice installed.
 - **Spaced review:** questions you miss come back the next day, and ones you get right return after longer and longer gaps.
 - **Memory verses:** 3–6 key verses a month, learned by typing the first letter of each word as more of the verse is hidden, then reviewed on a schedule.
 - **Month review:** 15 questions from the whole month. Pass it to unveil that month's artifact in your **collection**, a cabinet of 3D pieces you can turn and inspect. Your score sets the plinth: bronze, silver or gold.

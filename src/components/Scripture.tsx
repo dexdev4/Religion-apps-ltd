@@ -1,9 +1,22 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { bookName, parseRef, formatRef, type Block, type Seg } from '../lib/bible';
 import { useBook } from '../lib/hooks';
 import type { Reading } from '../content/types';
 import { formatReading } from '../lib/plan';
 import { Sheet } from './ui';
+import { SpeakerIcon } from './Icons';
+import { ListenBar } from './ListenBar';
+import {
+  canListen,
+  chapterParts,
+  listen,
+  listenState,
+  preparing,
+  stopIf,
+  useListen,
+  verseInReading,
+  type ListenPart,
+} from '../lib/readAloud';
 
 type Pos = [number, number]; // [chapter, verse]
 
@@ -18,11 +31,13 @@ interface ChapterTextProps {
   to?: Pos;
   /** Highlight verses in this range. */
   highlight?: { from: Pos; to: Pos };
+  /** The verse being read aloud now, shown and followed as it goes. */
+  reading?: number;
   onVerseTap?: (chapter: number, verse: number) => void;
 }
 
 /** Renders one chapter (or part of one) with its paragraphs and poetry lines. */
-export function ChapterBlocks({ blocks, chapter, from, to, highlight, onVerseTap }: Omit<ChapterTextProps, 'book'> & { blocks: Block[] }) {
+export function ChapterBlocks({ blocks, chapter, from, to, highlight, reading, onVerseTap }: Omit<ChapterTextProps, 'book'> & { blocks: Block[] }) {
   let current = 0;
   const out: ReactNode[] = [];
   blocks.forEach((b, bi) => {
@@ -45,6 +60,8 @@ export function ChapterBlocks({ blocks, chapter, from, to, highlight, onVerseTap
       const inRange = b.k === 'd' ? !from || (from[0] === chapter && from[1] === 1) : within(pos, from, to);
       if (!inRange) return;
       const lit = highlight && current > 0 && within(pos, highlight.from, highlight.to);
+      const now = reading != null && current > 0 && current === reading && b.k !== 'd';
+      const cls = [lit && 'hl', now && 'reading-now'].filter(Boolean).join(' ') || undefined;
       parts.push(
         <Fragment key={si}>
           {v !== 0 &&
@@ -55,7 +72,7 @@ export function ChapterBlocks({ blocks, chapter, from, to, highlight, onVerseTap
             ) : (
               <sup className="vnum">{v}</sup>
             ))}
-          <span className={lit ? 'hl' : undefined}>{text} </span>
+          <span className={cls}>{text} </span>
         </Fragment>,
       );
     });
@@ -81,7 +98,7 @@ export function ChapterText(props: ChapterTextProps) {
 }
 
 /** A reference such as "GEN 39:20-40:8", laid out like the Bible text. */
-export function Passage({ refStr }: { refStr: string }) {
+export function Passage({ refStr, reading }: { refStr: string; reading?: { chapter: number; verse?: number } }) {
   const r = parseRef(refStr);
   const endC = r.endChapter ?? r.chapter;
   const chapters: number[] = [];
@@ -91,7 +108,7 @@ export function Passage({ refStr }: { refStr: string }) {
   return (
     <>
       {chapters.map((c) => (
-        <ChapterText key={c} book={r.book} chapter={c} from={from} to={to} />
+        <ChapterText key={c} book={r.book} chapter={c} from={from} to={to} reading={reading?.chapter === c ? reading.verse : undefined} />
       ))}
     </>
   );
@@ -106,18 +123,39 @@ export function PassageSheet({ refStr, onClose }: { refStr: string; onClose: () 
 }
 
 export function ReadingSheet({ readings, onClose }: { readings: Reading[]; onClose: () => void }) {
+  const key = 'day-reading';
+  const listening = useListen();
+  useEffect(() => () => stopIf(key), []);
+  const chapters = readings.flatMap((rd) => Array.from({ length: rd.to - rd.from + 1 }, (_, i) => ({ book: rd.book, chapter: rd.from + i })));
+  const label = readings.map(formatReading).join('; ');
+
+  const start = async () => {
+    preparing(key, label);
+    const parts: ListenPart[] = [];
+    for (const rd of readings) {
+      parts.push(...(await chapterParts(rd.book, Array.from({ length: rd.to - rd.from + 1 }, (_, i) => rd.from + i))));
+    }
+    // Closed or stopped while the text was loading.
+    if (listenState().key !== key || listenState().status !== 'loading') return;
+    listen({ key, label, parts });
+  };
+
   return (
-    <Sheet title={readings.map(formatReading).join('; ')} onClose={onClose}>
-      {readings.flatMap((rd) =>
-        Array.from({ length: rd.to - rd.from + 1 }, (_, i) => rd.from + i).map((c) => (
-          <section key={`${rd.book}-${c}`}>
-            <h3 className="chapter-label">
-              {bookName(rd.book)} {c}
-            </h3>
-            <ChapterText book={rd.book} chapter={c} />
-          </section>
-        )),
+    <Sheet title={label} onClose={onClose}>
+      {canListen() && listening.key !== key && (
+        <button className="btn block" style={{ marginBottom: 18 }} onClick={start}>
+          <SpeakerIcon size={18} /> Listen to {chapters.length === 1 ? 'this chapter' : `all ${chapters.length} chapters`}
+        </button>
       )}
+      {chapters.map(({ book, chapter }) => (
+        <section key={`${book}-${chapter}`}>
+          <h3 className="chapter-label">
+            {bookName(book)} {chapter}
+          </h3>
+          <ChapterText book={book} chapter={chapter} reading={verseInReading(listening, book, chapter)} />
+        </section>
+      ))}
+      <ListenBar owner={key} placement="sheet" />
     </Sheet>
   );
 }

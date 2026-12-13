@@ -2,8 +2,12 @@ package com.religionapps.scriptureyear;
 
 import android.webkit.JavascriptInterface;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Exposed to the page as {@code window.ScriptureYearApp} (see src/lib/native.ts).
@@ -78,10 +82,25 @@ final class NativeBridge {
         return activity.speech().available();
     }
 
-    /** Reads text aloud; a "scriptureyear-speech" event with detail "end" follows when it stops. */
+    /**
+     * Reads a JSON array of strings aloud, one after another, at the given rate (1 is normal). The page hears
+     * "scriptureyear-speech" events: "part:TOKEN:INDEX" as each part starts, then "done:TOKEN" or "stopped:TOKEN".
+     */
     @JavascriptInterface
-    public void speak(String text) {
-        activity.speech().speak(text);
+    public void speak(String partsJson, float rate, int token) {
+        List<String> parts = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(partsJson);
+            for (int i = 0; i < a.length(); i++) parts.add(a.getString(i));
+        } catch (JSONException e) {
+            parts.clear();
+        }
+        activity.speech().speak(parts, rate, token);
+    }
+
+    @JavascriptInterface
+    public void openSpeechSettings() {
+        activity.runOnUiThread(activity::openSpeechSettings);
     }
 
     @JavascriptInterface

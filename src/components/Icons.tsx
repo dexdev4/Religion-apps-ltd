@@ -92,6 +92,29 @@ export const StopIcon = (p: P) => (
     <rect x="6" y="6" width="12" height="12" rx="2" />
   </Svg>
 );
+export const PlayIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  </Svg>
+);
+export const PauseIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="6.5" y="5.5" width="3.5" height="13" rx="1" fill="currentColor" />
+    <rect x="14" y="5.5" width="3.5" height="13" rx="1" fill="currentColor" />
+  </Svg>
+);
+export const BackVerseIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M18 6v12l-8.5-6z" />
+    <path d="M6 6v12" />
+  </Svg>
+);
+export const NextVerseIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 6v12l8.5-6z" />
+    <path d="M18 6v12" />
+  </Svg>
+);
 export const LockIcon = (p: P) => (
   <Svg {...p}>
     <rect x="5" y="11" width="14" height="10" rx="2" />

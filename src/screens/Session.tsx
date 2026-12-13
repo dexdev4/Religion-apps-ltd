@@ -5,9 +5,11 @@ import { QuestionCard } from '../components/QuestionCard';
 import { Passage, ReadingSheet } from '../components/Scripture';
 import { VersePractice } from '../components/VersePractice';
 import type { Question } from '../content/types';
-import { formatRef, getText } from '../lib/bible';
+import { formatRef } from '../lib/bible';
 import { addDays, formatLong, formatShort, monthName, parts } from '../lib/dates';
-import { useSpeech, useVerseText } from '../lib/hooks';
+import { useVerseText } from '../lib/hooks';
+import { ListenBar } from '../components/ListenBar';
+import { canListen, listen, listenState, passageParts, preparing, stop, stopIf, useListen } from '../lib/readAloud';
 import { isDue } from '../lib/memory';
 import {
   allQuestions, canOpenDay, dayPlanFor, dayQuestions, daySummary, dayState, formatReading, hiddenQuestionIds, isRestDay,
@@ -176,7 +178,7 @@ function SessionFlow({ date }: { date: string }) {
             ))}
           </div>
           <button className="btn block" onClick={() => setSheet(true)}>
-            <BookIcon size={18} /> Read the full chapters
+            <BookIcon size={18} /> {canListen() ? 'Read or listen to the full chapters' : 'Read the full chapters'}
           </button>
           <button className="btn primary block" onClick={() => go('passage')}>
             Continue <ArrowRight size={18} />
@@ -233,30 +235,37 @@ function SessionFlow({ date }: { date: string }) {
 }
 
 function PassageStep({ refStr, note, onNext }: { refStr: string; note: string; onNext: () => void }) {
-  const speech = useSpeech();
+  const key = `passage:${refStr}`;
+  const listening = useListen();
+  const here = listening.key === key && listening.status !== 'idle';
+  useEffect(() => () => stopIf(key), [key]);
+  const start = async () => {
+    preparing(key, formatRef(refStr));
+    const parts = await passageParts(refStr);
+    if (listenState().key !== key || listenState().status !== 'loading') return;
+    listen({ key, label: formatRef(refStr), parts });
+  };
   return (
     <div className="stack-lg">
       <div>
         <div className="eyebrow">Key passage</div>
         <div className="row-between">
           <h1 className="title-lg">{formatRef(refStr)}</h1>
-          {speech.supported && (
-            <button
-              className="btn small"
-              onClick={async () => (speech.speaking ? speech.stop() : speech.speak(await getText(refStr)))}
-            >
-              {speech.speaking ? <StopIcon size={16} /> : <SpeakerIcon size={16} />} {speech.speaking ? 'Stop' : 'Listen'}
+          {canListen() && (
+            <button className="btn small" onClick={() => (here ? stop() : start())}>
+              {here ? <StopIcon size={16} /> : <SpeakerIcon size={16} />} {here ? 'Stop' : 'Listen'}
             </button>
           )}
         </div>
         <p className="muted" style={{ margin: '8px 0 0' }}>{note}</p>
       </div>
       <div className="card">
-        <Passage refStr={refStr} />
+        <Passage refStr={refStr} reading={here && listening.part?.chapter ? { chapter: listening.part.chapter, verse: listening.part.verse } : undefined} />
       </div>
       <button className="btn primary block" onClick={onNext}>
         Start the quiz <ArrowRight size={18} />
       </button>
+      <ListenBar owner={key} />
     </div>
   );
 }

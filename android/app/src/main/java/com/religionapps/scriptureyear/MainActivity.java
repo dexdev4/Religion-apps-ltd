@@ -256,17 +256,40 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
-    /** The speech engine, started the first time the page asks for it. */
+    /** The speech engine, started the first time the page asks for it. Reports to the page as it reads. */
     synchronized Speech speech() {
         if (speech == null) {
-            speech = new Speech(this, () -> runOnUiThread(() -> {
-                if (webView != null) {
-                    webView.evaluateJavascript(
-                            "window.dispatchEvent(new CustomEvent('scriptureyear-speech',{detail:'end'}))", null);
+            speech = new Speech(this, new Speech.Listener() {
+                @Override
+                public void onPart(int token, int index) {
+                    runOnUiThread(() -> dispatch("scriptureyear-speech", "part:" + token + ":" + index));
                 }
-            }));
+
+                @Override
+                public void onDone(int token) {
+                    runOnUiThread(() -> dispatch("scriptureyear-speech", "done:" + token));
+                }
+
+                @Override
+                public void onStopped(int token) {
+                    runOnUiThread(() -> dispatch("scriptureyear-speech", "stopped:" + token));
+                }
+            });
         }
         return speech;
+    }
+
+    /** Opens the phone's text-to-speech settings, where the reader picks the voice and installs voices. */
+    void openSpeechSettings() {
+        try {
+            startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+        } catch (ActivityNotFoundException e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (ActivityNotFoundException ignored) {
+                // No settings app; nothing more to do.
+            }
+        }
     }
 
     /** Asks where to save a file, then writes the text there; a "scriptureyear-file-saved" event reports back. */

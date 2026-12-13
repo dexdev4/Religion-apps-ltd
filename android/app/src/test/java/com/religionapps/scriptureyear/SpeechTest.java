@@ -1,6 +1,8 @@
 package com.religionapps.scriptureyear;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.List;
@@ -24,5 +26,24 @@ public class SpeechTest {
             assertTrue(p, p.endsWith("."));
         }
         assertEquals(text.toString().trim(), String.join(" ", parts));
+    }
+
+    @Test
+    public void utteranceIdsRoundTrip() {
+        Speech.Id last = Speech.Id.parse(new Speech.Id(7, 30, 1, true).toString());
+        assertEquals(7, last.token);
+        assertEquals(30, last.index);
+        assertEquals(1, last.piece);
+        assertTrue(last.last);
+        Speech.Id mid = Speech.Id.parse(new Speech.Id(-3, 0, 0, false).toString());
+        assertEquals(-3, mid.token);
+        assertFalse(mid.last);
+    }
+
+    @Test
+    public void foreignUtteranceIdsAreIgnored() {
+        assertNull(Speech.Id.parse(null));
+        assertNull(Speech.Id.parse("7:last"));
+        assertNull(Speech.Id.parse("a:b:c"));
     }
 }

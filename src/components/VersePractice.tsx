@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { allowedMistakes, hiddenIndices, LEARN_STEPS, tokenize } from '../lib/memory';
-import { useSpeech } from '../lib/hooks';
+import { useSpeakText } from '../lib/readAloud';
 import { EyeIcon, SpeakerIcon, StopIcon, CheckIcon, RepeatIcon } from './Icons';
 
 interface Props {
@@ -29,7 +29,7 @@ export function VersePractice({ text, refLabel, seed, mode, onDone }: Props) {
   const [tries, setTries] = useState(0);
   const [shake, setShake] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const speech = useSpeech();
+  const speech = useSpeakText(`verse:${refLabel}`);
 
   const complete = step > 0 && cursor >= hidden.length;
   const current = hidden[cursor];
@@ -86,7 +86,7 @@ export function VersePractice({ text, refLabel, seed, mode, onDone }: Props) {
         {speech.supported && (
           <button
             className="btn small"
-            onClick={() => (speech.speaking ? speech.stop() : speech.speak(`${text} ${refLabel}`))}
+            onClick={() => speech.toggle(`${text} ${refLabel}`)}
             aria-label={speech.speaking ? 'Stop reading' : 'Listen'}
           >
             {speech.speaking ? <StopIcon size={16} /> : <SpeakerIcon size={16} />} {speech.speaking ? 'Stop' : 'Listen'}

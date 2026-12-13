@@ -395,6 +395,9 @@ button.chip.outline { border: 1px solid var(--line); }
   cursor: pointer;
 }
 .vnum:hover { text-decoration: underline; }
+/* The number sits in a zero-height box so it doesn't push lines apart; this gives it a finger-sized target. */
+button.vnum { position: relative; }
+button.vnum::after { content: ''; position: absolute; left: -7px; right: -7px; top: -15px; bottom: -15px; }
 .hl { background: color-mix(in srgb, var(--gold) 18%, transparent); border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .chapter-label { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 1.4em 0 0.5em; }
 .chapter-label:first-child { margin-top: 0; }
@@ -545,3 +548,39 @@ button.chip.outline { border: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Reading aloud ---------- */
+
+.scripture .reading-now {
+  background: var(--gold-soft);
+  border-radius: 4px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  transition: background 0.2s ease;
+}
+.listen-spacer { height: 84px; }
+.listen-bar {
+  position: fixed; z-index: 30;
+  left: calc(12px + var(--inset-left)); right: calc(12px + var(--inset-right));
+  bottom: calc(12px + var(--inset-bottom));
+  max-width: 576px; margin: 0 auto;
+  display: flex; align-items: center; gap: 2px;
+  padding: 8px 6px 8px 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 6px 24px rgba(16, 20, 32, 0.16);
+  overflow: hidden;
+  animation: rise 0.2s ease;
+}
+.listen-bar.listen-tabs { bottom: calc(var(--tabbar-h) + var(--inset-bottom) + 10px); }
+.listen-bar.listen-sheet { position: sticky; left: auto; right: auto; bottom: 0; margin-top: 16px; }
+.listen-progress { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--surface-2); }
+.listen-progress > i { display: block; height: 100%; background: var(--gold); transition: width 0.3s ease; }
+.listen-play {
+  width: 46px; height: 46px; flex: none; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: var(--primary); color: var(--on-primary);
+}
+.listen-play:disabled, .listen-bar .icon-btn:disabled { opacity: 0.4; }
+.listen-text { min-width: 0; padding: 0 6px; }
+.listen-title { font-weight: 650; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.listen-speed { border: 0; font-weight: 700; min-width: 48px; min-height: 36px; justify-content: center; }
+.listen-bar .icon-btn { width: 38px; }

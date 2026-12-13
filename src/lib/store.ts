@@ -25,6 +25,8 @@ export interface Settings {
   dateOverride: DayKey | null;
   /** Daily reminder (Android app only). */
   reminder: ReminderSettings;
+  /** Reading-aloud speed, as a multiple of the normal pace. */
+  listenSpeed: number;
 }
 
 export interface DayResult {
@@ -79,6 +81,7 @@ const defaults = {
     preview: false,
     dateOverride: null,
     reminder: defaultReminder,
+    listenSpeed: 1,
   },
   days: {},
   activity: {},

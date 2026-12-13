@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CopyIcon, PlusIcon, ShareIcon, SpeakerIcon, StopIcon } from '../components/Icons';
-import { useSpeech } from '../lib/hooks';
+import { ListenBar } from '../components/ListenBar';
+import {
+  canListen,
+  chapterParts,
+  listen,
+  listenState,
+  preparing,
+  stop,
+  stopIf,
+  useListen,
+  verseInReading,
+} from '../lib/readAloud';
 import { nativeApp } from '../lib/native';
 import { ChapterText } from '../components/Scripture';
 import { Sheet, TopBar, useToast } from '../components/ui';
@@ -61,6 +72,9 @@ export function ChapterGrid() {
   );
 }
 
+// Set when one chapter has been read to the end, so the next chapter starts reading once it opens.
+let continueTo: { key: string; chapter: number } | null = null;
+
 // The Android app shares through the system sheet; browsers that can share use the Web Share API.
 const canShare = !!nativeApp || (typeof navigator !== 'undefined' && 'share' in navigator);
 
@@ -73,17 +87,50 @@ export function ChapterView() {
   const [toast, showToast] = useToast();
   const [picked, setPicked] = useState<number | null>(null);
   const [pickedText, setPickedText] = useState('');
-  const speech = useSpeech();
+  const listening = useListen();
 
   const id = editionFor(book, canon);
   const c = Number(chapter);
   const total = chapterCount(id);
   const meta = getBook(id);
+  const listenKey = `read:${id}`;
+  const listeningHere = listening.key === listenKey && listening.status !== 'idle';
+
+  /** Reads this chapter aloud, from a verse if given, and carries on into the next chapter at the end. */
+  const startListening = async (fromVerse?: number) => {
+    if (!meta) return;
+    const label = `${meta.name} ${c}`;
+    preparing(listenKey, label);
+    const parts = await chapterParts(id, [c]);
+    // Left the chapter, or stopped, while the text was loading.
+    if (listenState().key !== listenKey || listenState().status !== 'loading') return;
+    const from = fromVerse ? Math.max(0, parts.findIndex((p) => p.verse === fromVerse)) : 0;
+    listen(
+      {
+        key: listenKey,
+        label,
+        parts,
+        onFinish: () => {
+          if (c >= total) return false;
+          continueTo = { key: listenKey, chapter: c + 1 };
+          navigate(`/read/${id}/${c + 1}`);
+          return true;
+        },
+      },
+      from,
+    );
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    // Stop reading aloud when moving to another chapter.
-    return () => speech.stop();
+    if (continueTo && continueTo.key === listenKey && continueTo.chapter === c) {
+      continueTo = null;
+      startListening();
+    }
+    // Moving to another chapter by hand, or leaving the reader, stops reading aloud.
+    return () => {
+      if (!continueTo || continueTo.key !== listenKey) stopIf(listenKey);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, c]);
 
@@ -120,23 +167,29 @@ export function ChapterView() {
         title={`${meta.name} ${c}`}
         back={`/read/${id}`}
         right={
-          speech.supported ? (
+          canListen() ? (
             <button
               className="icon-btn"
-              aria-label={speech.speaking ? 'Stop reading aloud' : 'Listen to this chapter'}
-              onClick={async () => (speech.speaking ? speech.stop() : speech.speak(await getText(`${id} ${c}`)))}
+              aria-label={listeningHere ? 'Stop reading aloud' : 'Listen to this chapter'}
+              onClick={() => (listeningHere ? stop() : startListening())}
             >
-              {speech.speaking ? <StopIcon /> : <SpeakerIcon />}
+              {listeningHere ? <StopIcon /> : <SpeakerIcon />}
             </button>
           ) : undefined
         }
       />
-      <ChapterText book={id} chapter={c} highlight={highlight} onVerseTap={(_, v) => setPicked(v)} />
+      <ChapterText
+        book={id}
+        chapter={c}
+        highlight={highlight}
+        reading={verseInReading(listening, id, c)}
+        onVerseTap={(_, v) => setPicked(v)}
+      />
       <div className="row-between mt-24">
         <button className="btn" disabled={c <= 1} onClick={() => navigate(`/read/${id}/${c - 1}`)} aria-label={c > 1 ? `Previous chapter, ${c - 1}` : 'Previous chapter'}>
           <ChevronLeft size={18} /> {c > 1 ? c - 1 : ''}
         </button>
-        <span className="small muted">Tap a verse number to save it</span>
+        <span className="small muted center">Tap a verse number to save, share or listen</span>
         <button className="btn" disabled={c >= total} onClick={() => navigate(`/read/${id}/${c + 1}`)} aria-label={c < total ? `Next chapter, ${c + 1}` : 'Next chapter'}>
           {c < total ? c + 1 : ''} <ChevronRight size={18} />
         </button>
@@ -156,6 +209,18 @@ export function ChapterView() {
             >
               <PlusIcon size={18} /> Add to my memory verses
             </button>
+            {canListen() && (
+              <button
+                className="btn block"
+                onClick={() => {
+                  const v = picked;
+                  setPicked(null);
+                  startListening(v);
+                }}
+              >
+                <SpeakerIcon size={18} /> Listen from here
+              </button>
+            )}
             <div className="grid-2">
               {canShare && (
                 <button
@@ -187,6 +252,7 @@ export function ChapterView() {
           </div>
         </Sheet>
       )}
+      <ListenBar owner={listenKey} placement="tabs" />
       {toast}
     </div>
   );

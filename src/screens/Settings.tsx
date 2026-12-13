@@ -5,6 +5,7 @@ import type { Canon } from '../lib/bible';
 import { TRANSLATION } from '../lib/bible';
 import { todayKey } from '../lib/dates';
 import { FILE_SAVED_EVENT, NOTIFICATIONS_EVENT, nativeApp, type NotificationStatus } from '../lib/native';
+import { canListen, formatSpeed, LISTEN_SPEEDS, setListenSpeed } from '../lib/readAloud';
 import { realToday, type ReminderSettings } from '../lib/reminders';
 import { exportData, useStore, type TextSize, type Theme } from '../lib/store';
 
@@ -95,6 +96,26 @@ export default function Settings() {
               { value: 'dark', label: 'Dark' },
             ]}
           />
+          {canListen() && (
+            <>
+              <div className="small" style={{ fontWeight: 600 }}>Reading-aloud speed</div>
+              <Segmented<string>
+                label="Reading-aloud speed"
+                value={String(settings.listenSpeed ?? 1)}
+                onChange={(v) => setListenSpeed(Number(v))}
+                options={LISTEN_SPEEDS.map((s) => ({ value: String(s), label: formatSpeed(s) }))}
+              />
+              <div className="small muted">
+                Listen reads with your {nativeApp ? 'phone' : 'device'}'s own text-to-speech voice.
+                {nativeApp && ' You can choose the voice, or add voices, in your phone\'s settings.'}
+              </div>
+              {nativeApp && (
+                <button className="btn block" onClick={() => nativeApp?.openSpeechSettings()}>
+                  Voice settings
+                </button>
+              )}
+            </>
+          )}
         </div>
       </section>
 

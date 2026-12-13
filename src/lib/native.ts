@@ -15,9 +15,14 @@ export interface NativeApp {
   openNotificationSettings(): void;
   /** False only when the phone has no working speech engine. */
   canSpeak(): boolean;
-  /** Reads text aloud; a "scriptureyear-speech" window event follows when it stops. */
-  speak(text: string): void;
+  /**
+   * Reads a JSON array of strings aloud in order, at a rate where 1 is normal. "scriptureyear-speech" window
+   * events follow, with detail "part:TOKEN:INDEX" as each starts, then "done:TOKEN" or "stopped:TOKEN".
+   */
+  speak(partsJson: string, rate: number, token: number): void;
   stopSpeaking(): void;
+  /** Opens the phone's text-to-speech settings (voice, speed, more voices). */
+  openSpeechSettings(): void;
   /** Opens the system share sheet with plain text. */
   share(text: string): void;
   /** Asks where to save a file and writes the text there; a "scriptureyear-file-saved" event reports back. */
