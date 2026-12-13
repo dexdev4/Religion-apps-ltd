@@ -172,6 +172,7 @@ export default function Settings() {
             session, and the verses worth knowing by heart.
           </p>
           <p className="muted" style={{ margin: 0 }}>Bible text: {TRANSLATION.note}</p>
+          <p className="muted" style={{ margin: 0 }}>Version {__APP_VERSION__}</p>
         </div>
       </section>
       {toast}

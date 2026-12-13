@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPassage, getText, loadBook, type BookData, type VerseText } from './bible';
+import { nativeApp, SPEECH_EVENT } from './native';
 
 type Async<T> = { data: T | null; error: string | null };
 
@@ -32,28 +33,50 @@ export function useVerseText(ref: string | null): Async<string> {
   return useAsync(ref, () => getText(ref!));
 }
 
-/** Reads text aloud with the device's speech engine. */
+/** Reads text aloud with the device's speech engine (in the Android app, the phone's text-to-speech). */
 export function useSpeech() {
   const [speaking, setSpeaking] = useState(false);
-  const supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const native = nativeApp;
+  const web = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const [supported] = useState(() => (native ? native.canSpeak() : web));
   const utter = useRef<SpeechSynthesisUtterance | null>(null);
-  useEffect(() => () => {
-    if (supported) window.speechSynthesis.cancel();
-  }, [supported]);
-  const speak = (text: string) => {
+
+  useEffect(() => {
+    if (!native) return;
+    const onEnd = () => setSpeaking(false);
+    window.addEventListener(SPEECH_EVENT, onEnd);
+    return () => window.removeEventListener(SPEECH_EVENT, onEnd);
+  }, [native]);
+
+  // Stop reading when the screen that started it goes away.
+  useEffect(
+    () => () => {
+      if (native) native.stopSpeaking();
+      else if (web) window.speechSynthesis.cancel();
+    },
+    [native, web],
+  );
+
+  const speak = (raw: string) => {
     if (!supported) return;
+    // Small capitals in print; some speech engines would spell the capitals out.
+    const text = raw.replace(/\bLORD\b/g, 'Lord').replace(/\bGOD\b/g, 'God');
+    setSpeaking(true);
+    if (native) {
+      native.speak(text);
+      return;
+    }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 0.95;
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     utter.current = u;
-    setSpeaking(true);
     window.speechSynthesis.speak(u);
   };
   const stop = () => {
-    if (!supported) return;
-    window.speechSynthesis.cancel();
+    if (native) native.stopSpeaking();
+    else if (web) window.speechSynthesis.cancel();
     setSpeaking(false);
   };
   return { supported, speaking, speak, stop };

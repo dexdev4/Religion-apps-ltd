@@ -317,7 +317,7 @@ function DoneStep({ date, day, score, streak }: { date: string; day: number; sco
         Back to Today
       </button>
       <Link to={`/read/${first.book}/${first.from}`} className="link-btn small">
-        Read today's chapters in full
+        Read the day's chapters in full
       </Link>
     </div>
   );

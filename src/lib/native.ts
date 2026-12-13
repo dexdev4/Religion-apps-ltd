@@ -13,12 +13,20 @@ export interface NativeApp {
   /** Answers with a "scriptureyear-notifications" window event whose detail is the new status. */
   requestNotificationPermission(): void;
   openNotificationSettings(): void;
+  /** False only when the phone has no working speech engine. */
+  canSpeak(): boolean;
+  /** Reads text aloud; a "scriptureyear-speech" window event follows when it stops. */
+  speak(text: string): void;
+  stopSpeaking(): void;
+  /** Opens the system share sheet with plain text. */
+  share(text: string): void;
 }
 
 export const nativeApp: NativeApp | undefined = (window as unknown as { ScriptureYearApp?: NativeApp })
   .ScriptureYearApp;
 
 export const NOTIFICATIONS_EVENT = 'scriptureyear-notifications';
+export const SPEECH_EVENT = 'scriptureyear-speech';
 
 /** Sets --native-inset-* before the first render, so nothing jumps; the app updates them after that. */
 export function applyNativeInsets(): void {

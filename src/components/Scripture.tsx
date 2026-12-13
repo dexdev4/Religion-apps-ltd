@@ -38,7 +38,9 @@ export function ChapterBlocks({ blocks, chapter, from, to, highlight, onVerseTap
     b.s.forEach((seg: Seg, si) => {
       const [v, text] = seg;
       if (v !== 0) current = parseInt(String(v), 10);
-      const pos: Pos = [chapter, current];
+      // A copy for the tap handler: `current` keeps changing as the loop goes on.
+      const verse = current;
+      const pos: Pos = [chapter, verse];
       // Psalm titles come before verse 1.
       const inRange = b.k === 'd' ? !from || (from[0] === chapter && from[1] === 1) : within(pos, from, to);
       if (!inRange) return;
@@ -47,7 +49,7 @@ export function ChapterBlocks({ blocks, chapter, from, to, highlight, onVerseTap
         <Fragment key={si}>
           {v !== 0 &&
             (onVerseTap ? (
-              <button className="vnum" onClick={() => onVerseTap(chapter, current)} aria-label={`Verse ${v}`}>
+              <button className="vnum" onClick={() => onVerseTap(chapter, verse)} aria-label={`Verse ${v}`}>
                 {v}
               </button>
             ) : (

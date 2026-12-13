@@ -71,4 +71,27 @@ final class NativeBridge {
     public void openNotificationSettings() {
         activity.runOnUiThread(activity::openNotificationSettings);
     }
+
+    /** Whether text can be read aloud (false only when the phone has no working speech engine). */
+    @JavascriptInterface
+    public boolean canSpeak() {
+        return activity.speech().available();
+    }
+
+    /** Reads text aloud; a "scriptureyear-speech" event with detail "end" follows when it stops. */
+    @JavascriptInterface
+    public void speak(String text) {
+        activity.speech().speak(text);
+    }
+
+    @JavascriptInterface
+    public void stopSpeaking() {
+        activity.speech().stop();
+    }
+
+    /** Opens the system share sheet with plain text. */
+    @JavascriptInterface
+    public void share(String text) {
+        activity.runOnUiThread(() -> activity.share(text));
+    }
 }

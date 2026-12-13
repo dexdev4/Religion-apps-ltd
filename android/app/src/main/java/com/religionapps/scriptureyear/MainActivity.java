@@ -42,6 +42,7 @@ public class MainActivity extends ComponentActivity {
     private WebView webView;
     private NativeBridge bridge;
     private OnBackPressedCallback back;
+    private Speech speech;
 
     private final ActivityResultLauncher<String> notificationPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -192,6 +193,28 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    /** The speech engine, started the first time the page asks for it. */
+    synchronized Speech speech() {
+        if (speech == null) {
+            speech = new Speech(this, () -> runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('scriptureyear-speech',{detail:'end'}))", null);
+                }
+            }));
+        }
+        return speech;
+    }
+
+    void share(String text) {
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+        try {
+            startActivity(Intent.createChooser(send, null));
+        } catch (ActivityNotFoundException ignored) {
+            // No app can take shared text; nothing more to do.
+        }
+    }
+
     private void sendNotificationStatus() {
         if (webView == null) return;
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('scriptureyear-notifications',{detail:'"
@@ -220,6 +243,10 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        synchronized (this) {
+            if (speech != null) speech.shutdown();
+            speech = null;
+        }
         if (webView != null) {
             View parent = (View) webView.getParent();
             if (parent instanceof FrameLayout) ((FrameLayout) parent).removeView(webView);

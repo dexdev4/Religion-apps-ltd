@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, PlusIcon } from '../components/Icons';
+import { ChevronLeft, ChevronRight, CopyIcon, PlusIcon, ShareIcon, SpeakerIcon, StopIcon } from '../components/Icons';
+import { useSpeech } from '../lib/hooks';
+import { nativeApp } from '../lib/native';
 import { ChapterText } from '../components/Scripture';
 import { Sheet, TopBar, useToast } from '../components/ui';
 import { bookName, bookOrder, chapterCount, editionFor, getBook, getText, parseRef, TRANSLATION } from '../lib/bible';
@@ -59,6 +61,9 @@ export function ChapterGrid() {
   );
 }
 
+// The Android app shares through the system sheet; browsers that can share use the Web Share API.
+const canShare = !!nativeApp || (typeof navigator !== 'undefined' && 'share' in navigator);
+
 export function ChapterView() {
   const { book = 'GEN', chapter = '1' } = useParams();
   const [params] = useSearchParams();
@@ -68,6 +73,7 @@ export function ChapterView() {
   const [toast, showToast] = useToast();
   const [picked, setPicked] = useState<number | null>(null);
   const [pickedText, setPickedText] = useState('');
+  const speech = useSpeech();
 
   const id = editionFor(book, canon);
   const c = Number(chapter);
@@ -76,6 +82,9 @@ export function ChapterView() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Stop reading aloud when moving to another chapter.
+    return () => speech.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, c]);
 
   const highlight = useMemo(() => {
@@ -110,6 +119,17 @@ export function ChapterView() {
       <TopBar
         title={`${meta.name} ${c}`}
         back={`/read/${id}`}
+        right={
+          speech.supported ? (
+            <button
+              className="icon-btn"
+              aria-label={speech.speaking ? 'Stop reading aloud' : 'Listen to this chapter'}
+              onClick={async () => (speech.speaking ? speech.stop() : speech.speak(await getText(`${id} ${c}`)))}
+            >
+              {speech.speaking ? <StopIcon /> : <SpeakerIcon />}
+            </button>
+          ) : undefined
+        }
       />
       <ChapterText book={id} chapter={c} highlight={highlight} onVerseTap={(_, v) => setPicked(v)} />
       <div className="row-between mt-24">
@@ -136,18 +156,34 @@ export function ChapterView() {
             >
               <PlusIcon size={18} /> Add to my memory verses
             </button>
-            <button
-              className="btn block"
-              onClick={() => {
-                navigator.clipboard?.writeText(`${pickedText} (${meta.name} ${c}:${picked}, ${TRANSLATION.short})`).then(
-                  () => showToast('Copied'),
-                  () => showToast("Couldn't copy"),
-                );
-                setPicked(null);
-              }}
-            >
-              Copy verse
-            </button>
+            <div className="grid-2">
+              {canShare && (
+                <button
+                  className="btn block"
+                  onClick={() => {
+                    const text = `${pickedText} (${meta.name} ${c}:${picked}, ${TRANSLATION.short})`;
+                    if (nativeApp) nativeApp.share(text);
+                    else navigator.share({ text }).catch(() => {});
+                    setPicked(null);
+                  }}
+                >
+                  <ShareIcon size={18} /> Share
+                </button>
+              )}
+              <button
+                className="btn block"
+                style={canShare ? undefined : { gridColumn: '1 / -1' }}
+                onClick={() => {
+                  navigator.clipboard?.writeText(`${pickedText} (${meta.name} ${c}:${picked}, ${TRANSLATION.short})`).then(
+                    () => showToast('Copied'),
+                    () => showToast("Couldn't copy"),
+                  );
+                  setPicked(null);
+                }}
+              >
+                <CopyIcon size={18} /> Copy
+              </button>
+            </div>
           </div>
         </Sheet>
       )}
