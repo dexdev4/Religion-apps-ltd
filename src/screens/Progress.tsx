@@ -99,7 +99,10 @@ export default function Progress() {
             return st === 'done' || st === 'today' || st === 'open' ? (
               <Link key={k} to={`/session/${k}`} className={cls} aria-label={`${formatLong(k)}: ${STATE_LABEL[st]}`}>{label}</Link>
             ) : (
-              <div key={k} className={cls} aria-label={`${formatLong(k)}: ${STATE_LABEL[st]}`}>{label}</div>
+              <div key={k} className={cls}>
+                <span aria-hidden="true">{label}</span>
+                <span className="sr-only">{`${formatLong(k)}: ${STATE_LABEL[st]}`}</span>
+              </div>
             );
           })}
         </div>
@@ -124,7 +127,7 @@ export default function Progress() {
                   </div>
                   {isWritten(m.month) ? (
                     <>
-                      <Bar value={done / mk.length} />
+                      <Bar value={done / mk.length} label={`${monthName(m.month)} progress`} />
                       <span className="tiny muted">{done} of {mk.length} days · {artifactForMonth(m.month).name}</span>
                     </>
                   ) : (

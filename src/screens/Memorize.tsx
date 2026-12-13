@@ -83,7 +83,7 @@ export function MemorizeList() {
               .filter((v) => v.month === month)
               .map((v) =>
                 v.locked ? (
-                  <div key={v.id} className="list-item" style={{ opacity: 0.6 }}>
+                  <div key={v.id} className="list-item dim">
                     <LockIcon size={18} className="muted" />
                     <span className="grow">{formatRef(v.ref)}</span>
                     <span className="small muted">Opens {formatShort(v.opens)}</span>

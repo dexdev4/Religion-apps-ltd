@@ -72,7 +72,7 @@ function Shelf() {
             <Link key={item.month} to={`/collection/${item.month}`} className="list-item">
               <div className="grow">
                 <div className="tiny muted">{monthName(item.month)}</div>
-                <div style={{ fontWeight: 600, opacity: item.tier ? 1 : 0.6 }}>{a.name}</div>
+                <div style={{ fontWeight: 600, color: item.tier ? undefined : 'var(--ink-2)' }}>{a.name}</div>
               </div>
               {item.tier ? <TierBadge tier={item.tier} /> : <LockIcon size={18} className="muted" />}
             </Link>

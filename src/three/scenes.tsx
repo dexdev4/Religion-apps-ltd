@@ -126,7 +126,7 @@ function Niche({ item, index, onSelect }: { item: ShelfItem; index: number; onSe
 
 export function ShelfScene({ items, onSelect }: { items: ShelfItem[]; onSelect: (month: number) => void }) {
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: 32, near: 0.1, far: 50 }} aria-label="Your collection cabinet">
+    <Canvas shadows dpr={[1, 2]} camera={{ fov: 32, near: 0.1, far: 50 }} role="img" aria-label="Your collection cabinet">
       <color attach="background" args={['#191512']} />
       <StudioEnvironment intensity={0.55} />
       <FitCamera width={CAB_W + 0.3} height={CAB_H + 0.3} />
@@ -152,7 +152,7 @@ export function ShelfScene({ items, onSelect }: { items: ShelfItem[]; onSelect: 
 
 export function InspectScene({ item }: { item: ShelfItem }) {
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: 32, position: [0, 1.15, 4.4], near: 0.1, far: 50 }} aria-label="The artifact, which you can turn">
+    <Canvas shadows dpr={[1, 2]} camera={{ fov: 32, position: [0, 1.15, 4.4], near: 0.1, far: 50 }} role="img" aria-label="The artifact, which you can turn">
       <color attach="background" args={['#191512']} />
       <StudioEnvironment intensity={0.7} />
       <ambientLight intensity={0.1} />

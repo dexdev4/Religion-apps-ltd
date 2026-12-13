@@ -34,7 +34,7 @@ function Shell({ children }: { children: ReactNode }) {
   if (!onboarded && pathname !== '/welcome') return <Navigate to="/welcome" replace />;
   return (
     <div className="app">
-      {children}
+      <main>{children}</main>
       {showsTabs(pathname) && <TabBar />}
     </div>
   );

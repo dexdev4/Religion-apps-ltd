@@ -133,11 +133,11 @@ export function ChapterView() {
       />
       <ChapterText book={id} chapter={c} highlight={highlight} onVerseTap={(_, v) => setPicked(v)} />
       <div className="row-between mt-24">
-        <button className="btn" disabled={c <= 1} onClick={() => navigate(`/read/${id}/${c - 1}`)} aria-label="Previous chapter">
+        <button className="btn" disabled={c <= 1} onClick={() => navigate(`/read/${id}/${c - 1}`)} aria-label={c > 1 ? `Previous chapter, ${c - 1}` : 'Previous chapter'}>
           <ChevronLeft size={18} /> {c > 1 ? c - 1 : ''}
         </button>
         <span className="small muted">Tap a verse number to save it</span>
-        <button className="btn" disabled={c >= total} onClick={() => navigate(`/read/${id}/${c + 1}`)} aria-label="Next chapter">
+        <button className="btn" disabled={c >= total} onClick={() => navigate(`/read/${id}/${c + 1}`)} aria-label={c < total ? `Next chapter, ${c + 1}` : 'Next chapter'}>
           {c < total ? c + 1 : ''} <ChevronRight size={18} />
         </button>
       </div>

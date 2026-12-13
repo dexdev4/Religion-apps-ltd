@@ -34,7 +34,7 @@ export default function Today() {
     <div className="row-between" style={{ marginBottom: 22 }}>
       <div>
         <div className="eyebrow" style={{ marginBottom: 2 }}>Scripture Year</div>
-        <div className="small muted">{formatLong(today)}</div>
+        <h1 className="plain small muted">{formatLong(today)}</h1>
       </div>
       <div className="row" style={{ gap: 4 }}>
         <span className="chip gold" title="Day streak" aria-label={`${streak} day streak`}>
@@ -291,7 +291,7 @@ function DayRow({ dayKey, dim, showMonth }: { dayKey: DayKey; dim?: boolean; sho
     </>
   );
   return dim ? (
-    <div className="list-item" style={{ opacity: 0.7 }}>{inner}</div>
+    <div className="list-item dim">{inner}</div>
   ) : (
     <Link to={`/session/${dayKey}`} className="list-item">{inner}</Link>
   );

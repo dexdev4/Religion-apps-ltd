@@ -50,9 +50,9 @@ export function Sheet({ title, onClose, children }: { title: ReactNode; onClose:
   );
 }
 
-export function Bar({ value }: { value: number }) {
+export function Bar({ value, label }: { value: number; label: string }) {
   return (
-    <div className="bar" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
       <i style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
     </div>
   );

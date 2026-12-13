@@ -143,7 +143,15 @@ function SessionFlow({ date }: { date: string }) {
         <button className="icon-btn" aria-label="Close session" onClick={() => navigate('/')}>
           <XIcon />
         </button>
-        <div className="steps" aria-label={`Step ${stepIndex + 1} of ${steps.length}`}>
+        <div
+          className="steps"
+          role="progressbar"
+          aria-label="Session progress"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={stepIndex + 1}
+          aria-valuetext={`Step ${stepIndex + 1} of ${steps.length}`}
+        >
           {steps.slice(0, -1).map((s, i) => (
             <i key={s} className={i < stepIndex || step === 'done' ? 'on' : i === stepIndex ? 'on' : ''} style={i === stepIndex && step !== 'done' ? { opacity: 0.55 } : undefined} />
           ))}

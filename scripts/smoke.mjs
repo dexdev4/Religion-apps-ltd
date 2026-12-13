@@ -132,6 +132,7 @@ const base = { days: {}, activity: {}, cards: {}, memory: {}, customVerses: [], 
   await page.getByRole('button', { name: 'Verse 4' }).evaluate((el) => el.click());
   const sheetTitle = await page.locator('.sheet h2, .sheet h1, .sheet .title-md').first().textContent();
   if (!/23:4$/.test(sheetTitle?.trim() ?? '')) throw new Error(`Tapped Psalm 23:4 but the sheet shows "${sheetTitle}"`);
+  await page.waitForTimeout(400);
   await shot(page, '15b-reader-verse-sheet');
   await go(page, '/memorize');
   await shot(page, '16-memorize', true);
