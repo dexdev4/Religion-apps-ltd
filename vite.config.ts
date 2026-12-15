@@ -51,6 +51,21 @@ function thirdPartyNotices(): Plugin {
           return `${name} ${meta.version ?? ''} (${meta.license ?? 'see below'})\n\n${text}`;
         });
       const notices = 'scripts/notices';
+      // The voice worker is bundled separately, so its runtime is listed here by hand.
+      const ortVersion = (JSON.parse(readFileSync('node_modules/onnxruntime-web/package.json', 'utf8')) as { version: string }).version;
+      const voice = [
+        `onnxruntime-web ${ortVersion} (MIT)\n` +
+          'ONNX Runtime Web runs the voice model. Source: https://github.com/microsoft/onnxruntime\n\n' +
+          readFileSync(join(notices, 'onnxruntime-LICENSE.txt'), 'utf8').trim() +
+          '\n\nONNX Runtime includes material from third parties, under these notices:\n\n' +
+          readFileSync(join(notices, 'onnxruntime-ThirdPartyNotices.txt'), 'utf8').trim(),
+        'Kitten TTS nano 0.8 voice model (Apache License 2.0)\n' +
+          'By KittenML: https://github.com/KittenML/KittenTTS. Converted for ONNX Runtime by the sherpa-onnx project ' +
+          '(https://github.com/k2-fsa/sherpa-onnx). Changed for this app: its weights are stored as 8-bit numbers and ' +
+          'its voice tables as 16-bit numbers. The pronunciations it reads were made with espeak-ng when the app was ' +
+          'built; espeak-ng itself is not part of the app.\n\n' +
+          readFileSync(join(notices, 'apache-2.0.txt'), 'utf8').trim(),
+      ];
       const android = [
         'AndroidX Activity, Core, WebKit and the AndroidX libraries they use (Apache License 2.0)\n' +
           'Copyright The Android Open Source Project\n\n' +
@@ -63,7 +78,8 @@ function thirdPartyNotices(): Plugin {
       const source =
         'Scripture Year is built with the open-source software below. Thank you to everyone who made it.\n\n' +
         'Bible text: the World English Bible, in the public domain, from eBible.org.' +
-        rule + sections.join(rule) + rule + 'In the Android app' + rule + android.join(rule) + '\n';
+        rule + sections.join(rule) + rule + "The app's voice" + rule + voice.join(rule) +
+        rule + 'In the Android app' + rule + android.join(rule) + '\n';
       if (!existsSync(notices)) throw new Error('scripts/notices is missing');
       this.emitFile({ type: 'asset', fileName: 'licenses.txt', source });
     },
@@ -106,10 +122,18 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'bible-text', expiration: { maxEntries: 120 } },
           },
+          {
+            // The natural voice (about 20 MB with its runtime) is stored the first time it is used, not up front.
+            urlPattern: ({ url }) => url.pathname.includes('/voice/') || /\.(wasm|mjs)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'voice', expiration: { maxEntries: 120 } },
+          },
         ],
       },
     }),
   ],
+  // The voice worker loads ONNX Runtime as an ES module.
+  worker: { format: 'es' },
   build: {
     // The main chunk is mostly the year's content (about 1.9 MB of text). Measured December 2026: Today is ready
     // in about half a second on a phone-sized viewport with the CPU slowed 4x, so it is not split further.

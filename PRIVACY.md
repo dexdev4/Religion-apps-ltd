@@ -29,7 +29,7 @@ If you turn on daily reminders, the app asks for permission to show notification
 
 ## Reading aloud
 
-The Listen buttons use your phone's text-to-speech service. The passage being read is passed to that service, which comes with your phone or the speech app you have chosen, not from us.
+The Listen buttons use the app's own voice, which runs entirely on your phone: the passage being read is not sent anywhere. If you choose the phone voice in Settings instead (or the app's voice can't run on your phone), the passage is passed to your phone's text-to-speech service, which comes with your phone or the speech app you have chosen, not from us.
 
 ## Sharing
 

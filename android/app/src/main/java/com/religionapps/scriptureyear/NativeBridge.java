@@ -104,6 +104,11 @@ final class NativeBridge {
     }
 
     @JavascriptInterface
+    public void keepScreenOn(boolean on) {
+        activity.runOnUiThread(() -> activity.keepScreenOn(on));
+    }
+
+    @JavascriptInterface
     public void stopSpeaking() {
         activity.speech().stop();
     }

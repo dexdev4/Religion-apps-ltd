@@ -5,9 +5,23 @@ import type { Canon } from '../lib/bible';
 import { TRANSLATION } from '../lib/bible';
 import { todayKey } from '../lib/dates';
 import { FILE_SAVED_EVENT, NOTIFICATIONS_EVENT, nativeApp, type NotificationStatus } from '../lib/native';
-import { canListen, formatSpeed, LISTEN_SPEEDS, setListenSpeed } from '../lib/readAloud';
+import { APP_VOICES } from '../lib/appVoice';
+import {
+  appVoiceAvailable,
+  canListen,
+  canUsePhoneVoice,
+  currentVoice,
+  formatSpeed,
+  listen,
+  LISTEN_SPEEDS,
+  setListenSpeed,
+  setListenVoice,
+  stop,
+  stopIf,
+  useListen,
+} from '../lib/readAloud';
 import { realToday, type ReminderSettings } from '../lib/reminders';
-import { exportData, useStore, type TextSize, type Theme } from '../lib/store';
+import { exportData, useStore, type ListenVoice, type TextSize, type Theme } from '../lib/store';
 
 export default function Settings() {
   const settings = useStore((s) => s.settings);
@@ -96,26 +110,7 @@ export default function Settings() {
               { value: 'dark', label: 'Dark' },
             ]}
           />
-          {canListen() && (
-            <>
-              <div className="small" style={{ fontWeight: 600 }}>Reading-aloud speed</div>
-              <Segmented<string>
-                label="Reading-aloud speed"
-                value={String(settings.listenSpeed ?? 1)}
-                onChange={(v) => setListenSpeed(Number(v))}
-                options={LISTEN_SPEEDS.map((s) => ({ value: String(s), label: formatSpeed(s) }))}
-              />
-              <div className="small muted">
-                Listen reads with your {nativeApp ? 'phone' : 'device'}'s own text-to-speech voice.
-                {nativeApp && ' You can choose the voice, or add voices, in your phone\'s settings.'}
-              </div>
-              {nativeApp && (
-                <button className="btn block" onClick={() => nativeApp?.openSpeechSettings()}>
-                  Voice settings
-                </button>
-              )}
-            </>
-          )}
+          {canListen() && <ListenSettings />}
         </div>
       </section>
 
@@ -321,5 +316,91 @@ function ReminderSection() {
         )}
       </div>
     </section>
+  );
+}
+
+const SAMPLE_KEY = 'voice-sample';
+const SAMPLE = { text: 'The LORD is my shepherd; I shall lack nothing.', book: 'PSA', chapter: 23, verse: 1 };
+
+/** Reading aloud: which voice, and how fast. Choosing one of the app's voices plays a short sample. */
+function ListenSettings() {
+  const settings = useStore((s) => s.settings);
+  const listening = useListen();
+  useEffect(() => () => stopIf(SAMPLE_KEY), []);
+  const both = appVoiceAvailable() && canUsePhoneVoice();
+  const voice = currentVoice();
+  const sampling = listening.key === SAMPLE_KEY && listening.status !== 'idle';
+  const playSample = () => listen({ key: SAMPLE_KEY, label: 'Voice sample', parts: [SAMPLE] });
+
+  return (
+    <>
+      {both && (
+        <>
+          <div className="small" style={{ fontWeight: 600 }}>Reading-aloud voice</div>
+          <Segmented<ListenVoice>
+            label="Reading-aloud voice"
+            value={voice}
+            onChange={(v) => {
+              stopIf(SAMPLE_KEY);
+              setListenVoice(v);
+            }}
+            options={[
+              { value: 'app', label: 'Natural voice' },
+              { value: 'phone', label: 'Phone voice' },
+            ]}
+          />
+        </>
+      )}
+      {voice === 'app' ? (
+        <>
+          <div className="voice-grid" role="radiogroup" aria-label="Natural voice">
+            {APP_VOICES.map((v) => {
+              const on = settings.appVoice === v.id;
+              return (
+                <button
+                  key={v.id}
+                  role="radio"
+                  aria-checked={on}
+                  className={`chip${on ? ' on' : ''}`}
+                  onClick={() => {
+                    setListenVoice('app', v.id);
+                    playSample();
+                  }}
+                >
+                  {v.name}
+                  <span className="sr-only">, {v.kind.toLowerCase()} voice</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="small muted">
+            The natural voice runs on your {nativeApp ? 'phone' : 'device'} itself, with no internet. Tap a name to
+            hear it. It pauses if you leave the app{nativeApp ? ', and keeps the screen on while it reads' : ''}.
+          </div>
+          <button className="btn block" onClick={() => (sampling ? stop() : playSample())}>
+            {sampling ? 'Stop the sample' : 'Hear a sample'}
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="small muted">
+            Listen reads with your {nativeApp ? 'phone' : 'device'}'s own text-to-speech voice.
+            {nativeApp && " You can choose the voice, or add voices, in your phone's settings."}
+          </div>
+          {nativeApp && (
+            <button className="btn block" onClick={() => nativeApp?.openSpeechSettings()}>
+              Voice settings
+            </button>
+          )}
+        </>
+      )}
+      <div className="small" style={{ fontWeight: 600 }}>Reading-aloud speed</div>
+      <Segmented<string>
+        label="Reading-aloud speed"
+        value={String(settings.listenSpeed ?? 1)}
+        onChange={(v) => setListenSpeed(Number(v))}
+        options={LISTEN_SPEEDS.map((s) => ({ value: String(s), label: formatSpeed(s) }))}
+      />
+    </>
   );
 }

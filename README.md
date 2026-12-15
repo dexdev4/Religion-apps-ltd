@@ -5,7 +5,7 @@
 ## What's in it
 
 - **Daily session (about 10 minutes):** a summary of the day's chapters, one key passage to read in full, and a six-question quiz. Every answer comes with an explanation and a link to the verse.
-- **Read aloud:** listen to any chapter, the day's chapters, the key passage or a memory verse, read verse by verse with the verse highlighted as it goes. Pause and resume, step back or on a verse, choose a speed (0.75× to 1.5×), start from any verse, and carry on into the next chapter. It uses the device's own text-to-speech voice, so it works without an internet connection when the phone has a voice installed.
+- **Read aloud:** listen to any chapter, the day's chapters, the key passage or a memory verse, read verse by verse with the verse highlighted as it goes. Pause and resume, step back or on a verse, choose a speed (0.75× to 1.5×), start from any verse, and carry on into the next chapter. It reads in the app's own natural-sounding voice (eight to choose from in Settings), which runs on the phone itself with no internet connection; the phone's text-to-speech voice is there as an alternative, and takes over if the app's voice can't run.
 - **Spaced review:** questions you miss come back the next day, and ones you get right return after longer and longer gaps.
 - **Memory verses:** 3–6 key verses a month, learned by typing the first letter of each word as more of the verse is hidden, then reviewed on a schedule.
 - **Month review:** 15 questions from the whole month. Pass it to unveil that month's artifact in your **collection**, a cabinet of 3D pieces you can turn and inspect. Your score sets the plinth: bronze, silver or gold.
@@ -41,7 +41,16 @@ The [World English Bible](https://worldenglish.bible/), which is in the public d
 ```sh
 npm run bible:fetch   # downloads the USFM files into .bible-src/
 npm run bible:build   # writes public/bible/*.json and src/data/verseCounts.json
+npm run voice:build   # after the text changes: works out how the voice says every sentence (see below)
 ```
+
+## The app's voice
+
+Reading aloud uses [Kitten TTS](https://github.com/KittenML/KittenTTS) nano 0.8, a small neural voice model (Apache License 2.0), run on the device by [ONNX Runtime Web](https://onnxruntime.ai/) in a Web Worker. Nothing is sent anywhere. It adds about 21 MB to the app: the model with its weights stored as 8-bit numbers (`public/voice/kitten-nano.onnx`, 15 MB), the runtime's WebAssembly (15 MB, 4 MB compressed), the voices (1.6 MB) and the pronunciations (8 MB, 2 MB compressed).
+
+The model reads phonemes, not spelling. Rather than ship a pronouncing program, `npm run voice:build` works out the phonemes for every sentence of the Bible text with [espeak-ng](https://github.com/espeak-ng/espeak-ng) and stores them in `public/voice/ph/`, with a word list for any other text. espeak-ng runs only at build time (it needs Python 3 with `pip install phonemizer-fork espeakng-loader`) and is not part of the app. A test fails if the text and the stored pronunciations drift apart. `scripts/voice_model.py` made the 8-bit model and voice tables from the sherpa-onnx package of the model.
+
+The voice reads one sentence at a time, keeping about 20 seconds ready ahead. It starts on one processor core and adds a second or third worker if the phone can't keep well ahead, where the phone has the memory (each takes about 250 MB). Because it plays inside the app, it pauses when the app is hidden and keeps the screen on while it reads; the phone's voice can read with the screen off.
 
 ## Development
 
@@ -59,7 +68,7 @@ Built with React, TypeScript, Vite, Zustand and three.js (React Three Fiber). Th
 
 ### Android app
 
-`android/` is a small native app around the web build: a full-screen WebView that serves `dist/` from inside the app (no service worker, works offline), edge to edge, with the system back gesture. It targets Android 16 (API 36), as Google Play requires for new apps. A few things a WebView can't do on its own go through a small bridge (`window.ScriptureYearApp`, typed in `src/lib/native.ts`): opt-in daily reminders scheduled natively, reading aloud with the phone's text-to-speech, the system share sheet, and saving and opening backup files.
+`android/` is a small native app around the web build: a full-screen WebView that serves `dist/` from inside the app (no service worker, works offline), edge to edge, with the system back gesture. It targets Android 16 (API 36), as Google Play requires for new apps. A few things a WebView can't do on its own go through a small bridge (`window.ScriptureYearApp`, typed in `src/lib/native.ts`): opt-in daily reminders scheduled natively, reading aloud with the phone's text-to-speech, keeping the screen on while the app's voice reads, the system share sheet, and saving and opening backup files.
 
 ```sh
 scripts/build-android.sh   # web build, Android unit tests and lint, then build/scripture-year.apk and .aab

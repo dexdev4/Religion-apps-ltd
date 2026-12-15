@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p .",
     "bible:fetch": "bash scripts/fetch-bible.sh",
     "bible:build": "node scripts/build-bible.mjs",
+    "voice:build": "node scripts/build-voice.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "@fontsource-variable/literata": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

@@ -10,6 +10,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -100,7 +103,12 @@ public class MainActivity extends ComponentActivity {
         WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
-                .addPathHandler("/", path -> assets.handle("www/" + (path.isEmpty() ? "index.html" : path)))
+                .addPathHandler("/", path -> {
+                    WebResourceResponse r = assets.handle("www/" + (path.isEmpty() ? "index.html" : path));
+                    String mime = AssetTypes.mimeFor(path);
+                    if (r != null && mime != null) r.setMimeType(mime);
+                    return r;
+                })
                 .build();
 
         FrameLayout root = new FrameLayout(this);
@@ -115,6 +123,8 @@ public class MainActivity extends ComponentActivity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        // Reading aloud with the app's voice starts after the text loads, a moment after the tap.
+        s.setMediaPlaybackRequiresUserGesture(false);
         // The web app checks this marker to skip its service worker.
         s.setUserAgentString(s.getUserAgentString() + " ScriptureYearApp/2");
 
@@ -148,6 +158,19 @@ public class MainActivity extends ComponentActivity {
             public void onPageFinished(WebView view, String url) {
                 pushInsets();
             }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // Android ended the page's process, most likely to free memory (the app's voice uses a fair
+                // amount). Start the app's screen again rather than close the app.
+                if (view == webView) {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                    view.destroy();
+                    webView = null;
+                    recreate();
+                }
+                return true;
+            }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -176,7 +199,7 @@ public class MainActivity extends ComponentActivity {
         back = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack();
+                if (webView != null && webView.canGoBack()) webView.goBack();
             }
         };
         getOnBackPressedDispatcher().addCallback(this, back);
@@ -217,7 +240,7 @@ public class MainActivity extends ComponentActivity {
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setAppearanceLightStatusBars(!dark);
         bars.setAppearanceLightNavigationBars(!dark);
-        webView.setBackgroundColor(dark ? 0xff12151c : 0xfff6f1e8);
+        if (webView != null) webView.setBackgroundColor(dark ? 0xff12151c : 0xfff6f1e8);
     }
 
     String notificationStatus() {
@@ -279,6 +302,12 @@ public class MainActivity extends ComponentActivity {
         return speech;
     }
 
+    /** On while the app's own voice reads, which (unlike the phone's voice) stops when the screen sleeps. */
+    void keepScreenOn(boolean on) {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
     /** Opens the phone's text-to-speech settings, where the reader picks the voice and installs voices. */
     void openSpeechSettings() {
         try {
@@ -327,20 +356,20 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) webView.saveState(outState);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        webView.onResume();
+        if (webView != null) webView.onResume();
         // The reader may have changed notification permission in system settings.
         sendNotificationStatus();
     }
 
     @Override
     protected void onPause() {
-        webView.onPause();
+        if (webView != null) webView.onPause();
         super.onPause();
     }
 

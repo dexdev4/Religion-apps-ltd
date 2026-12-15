@@ -23,6 +23,8 @@ export interface NativeApp {
   stopSpeaking(): void;
   /** Opens the phone's text-to-speech settings (voice, speed, more voices). */
   openSpeechSettings(): void;
+  /** Keeps the screen from sleeping while the app's own voice reads (it stops when the app is hidden). */
+  keepScreenOn?(on: boolean): void;
   /** Opens the system share sheet with plain text. */
   share(text: string): void;
   /** Asks where to save a file and writes the text there; a "scriptureyear-file-saved" event reports back. */

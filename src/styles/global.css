@@ -466,6 +466,11 @@ button.vnum::after { content: ''; position: absolute; left: -7px; right: -7px; t
 .segmented button { border: 0; background: transparent; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--ink-2); }
 .segmented button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 
+/* The natural voice's eight voices, four to a row. */
+.voice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.voice-grid .chip { justify-content: center; min-height: 40px; font-size: 14px; }
+.voice-grid .chip.on { background: var(--gold-fill); color: var(--on-gold); }
+
 .switch { position: relative; width: 50px; height: 30px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--line); transition: background 0.2s; }

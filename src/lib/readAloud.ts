@@ -1,13 +1,15 @@
-// Reading aloud, verse by verse, with the phone's own speech engine (Android) or the browser's (Web Speech).
-// Nothing leaves the device: no recordings are downloaded and no text is sent anywhere.
+// Reading aloud, verse by verse, with the app's own natural voice (a small voice model that runs on the device,
+// see appVoice.ts) or the phone's own speech engine (Android) or the browser's (Web Speech).
+// Nothing leaves the device: nothing is downloaded and no text is sent anywhere.
 //
 // One controller for the whole app: a screen hands it a list of parts (a chapter heading, then one part per
 // verse), and every screen can see which part is being read, so the verse can be highlighted and followed.
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { bookName, getPassage, parseRef } from './bible';
+import { AppVoicePlayer, appVoiceSupported } from './appVoice';
 import { nativeApp, SPEECH_EVENT } from './native';
-import { useStore } from './store';
+import { useStore, type ListenVoice } from './store';
 
 export interface ListenPart {
   text: string;
@@ -138,14 +140,34 @@ function webEngine(events: EngineEvents): Engine {
   };
 }
 
-let supported: boolean | null = null;
+let phoneSupported: boolean | null = null;
 
-/** Whether this device can read aloud. On Android, asking starts the speech engine. */
-export function canListen(): boolean {
-  if (supported == null) {
-    supported = nativeApp ? nativeApp.canSpeak() : typeof window !== 'undefined' && 'speechSynthesis' in window;
+/** Whether the phone (or browser) has a text-to-speech voice. On Android, asking starts the speech engine. */
+export function canUsePhoneVoice(): boolean {
+  if (phoneSupported == null) {
+    phoneSupported = nativeApp ? nativeApp.canSpeak() : typeof window !== 'undefined' && 'speechSynthesis' in window;
   }
-  return supported;
+  return phoneSupported;
+}
+
+/** Set when the app's voice failed to start on this device: the phone's voice takes over until the app restarts. */
+let appVoiceBroken = false;
+
+export function appVoiceAvailable(): boolean {
+  return appVoiceSupported() && !appVoiceBroken;
+}
+
+/** Whether this device can read aloud, with either voice. */
+export function canListen(): boolean {
+  return appVoiceAvailable() || canUsePhoneVoice();
+}
+
+/** The voice that reads: the reader's choice where the device has it, else whichever it has. */
+export function currentVoice(): ListenVoice {
+  const app = appVoiceAvailable();
+  if (useStore.getState().settings.listenVoice !== 'phone' && app) return 'app';
+  if (canUsePhoneVoice()) return 'phone';
+  return app ? 'app' : 'phone';
 }
 
 // ---------- Controller ----------
@@ -153,10 +175,13 @@ export function canListen(): boolean {
 const IDLE: ListenState = { status: 'idle', key: null, label: '', index: 0, total: 0, part: null };
 let state: ListenState = IDLE;
 let source: ListenSource | null = null;
-/** Index of the part the engine was started from; engine indexes count from there. */
+/** Index of the part the engine was started from; phone-voice indexes count from there. */
 let offset = 0;
 let token = 0;
+/** The voice reading the current source. */
+let mode: ListenVoice = 'phone';
 let engine: Engine | null = null;
+let player: AppVoicePlayer | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: ListenState) {
@@ -164,23 +189,28 @@ function set(next: ListenState) {
   listeners.forEach((l) => l());
 }
 
+function finished(t: number) {
+  if (t !== token || !source) return;
+  const done = source;
+  source = null;
+  token++;
+  set({ ...IDLE });
+  // Leave the player up while the next chapter loads.
+  if (done.onFinish?.()) set({ ...IDLE, status: 'loading', key: done.key, label: done.label });
+}
+
+function partStarted(index: number) {
+  if (!source || (state.status !== 'playing' && state.status !== 'loading')) return;
+  set({ ...state, status: 'playing', index, part: source.parts[index] ?? null });
+}
+
 function getEngine(): Engine {
   if (!engine) {
     const events: EngineEvents = {
       part(t, i) {
-        if (t !== token || !source || state.status !== 'playing') return;
-        const index = offset + i;
-        set({ ...state, index, part: source.parts[index] ?? null });
+        if (t === token && state.status === 'playing') partStarted(offset + i);
       },
-      done(t) {
-        if (t !== token || !source) return;
-        const finished = source;
-        source = null;
-        token++;
-        set({ ...IDLE });
-        // Leave the player up while the next chapter loads.
-        if (finished.onFinish?.()) set({ ...IDLE, status: 'loading', key: finished.key, label: finished.label });
-      },
+      done: finished,
       stopped(t) {
         // Cut off by something else (a call, another app, an engine error): keep the place to resume from.
         if (t !== token || state.status !== 'playing') return;
@@ -193,6 +223,29 @@ function getEngine(): Engine {
   return engine;
 }
 
+function getPlayer(): AppVoicePlayer {
+  if (!player) {
+    player = new AppVoicePlayer({
+      part(t, i) {
+        if (t === token) partStarted(i);
+      },
+      done: finished,
+      failed(t, message) {
+        if (t !== token) return;
+        console.warn('The app voice could not read aloud; using the phone voice.', message);
+        appVoiceBroken = true;
+        if (source && canUsePhoneVoice()) startAt(state.index);
+        else stop();
+      },
+    });
+    // The app's voice plays in the app: it pauses when the app is hidden, and can be resumed on return.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && mode === 'app' && source && (state.status === 'playing' || state.status === 'loading')) pause();
+    });
+  }
+  return player;
+}
+
 function speed(): number {
   const s = useStore.getState().settings.listenSpeed;
   return LISTEN_SPEEDS.includes(s as (typeof LISTEN_SPEEDS)[number]) ? s : 1;
@@ -203,8 +256,22 @@ function startAt(index: number) {
   const i = Math.max(0, Math.min(index, source.parts.length - 1));
   offset = i;
   token++;
-  set({ status: 'playing', key: source.key, label: source.label, index: i, total: source.parts.length, part: source.parts[i] ?? null });
-  getEngine().speak(source.parts.slice(i).map((p) => spokenText(p.text)), BASE_RATE * speed(), token);
+  const next = currentVoice();
+  // Whichever voice was reading stops before the other starts.
+  if (next !== mode) {
+    if (mode === 'app') player?.stop();
+    else engine?.stop();
+  }
+  mode = next;
+  const base = { key: source.key, label: source.label, index: i, total: source.parts.length, part: source.parts[i] ?? null };
+  if (mode === 'app') {
+    // "Getting ready" until the first sentence sounds (the model may still be loading).
+    set({ ...base, status: 'loading' });
+    getPlayer().speak(source.parts, i, useStore.getState().settings.appVoice, speed(), token);
+  } else {
+    set({ ...base, status: 'playing' });
+    getEngine().speak(source.parts.slice(i).map((p) => spokenText(p.text)), BASE_RATE * speed(), token);
+  }
 }
 
 /** Starts reading, from a given part if wanted. */
@@ -221,20 +288,30 @@ export function preparing(key: string, label: string) {
 }
 
 export function pause() {
-  if (state.status !== 'playing') return;
-  token++;
-  engine?.stop();
+  if (!source || (state.status !== 'playing' && !(mode === 'app' && state.status === 'loading'))) return;
+  if (mode === 'app') {
+    player?.pause();
+  } else {
+    token++;
+    engine?.stop();
+  }
   set({ ...state, status: 'paused' });
 }
 
 export function resume() {
-  if (state.status === 'paused' && source) startAt(state.index);
+  if (state.status !== 'paused' || !source) return;
+  // The app's voice picks up mid-sentence; the phone's starts the verse again.
+  if (mode === 'app' && currentVoice() === 'app') {
+    player?.resume();
+    set({ ...state, status: 'playing' });
+  } else startAt(state.index);
 }
 
 export function stop() {
   token++;
   source = null;
   engine?.stop();
+  player?.stop();
   if (state.status !== 'idle') set({ ...IDLE });
 }
 
@@ -245,7 +322,8 @@ export function stopIf(key: string) {
 
 /** Moves the reading to another part, e.g. the next or previous verse. */
 export function skipTo(index: number) {
-  if (!source || state.status === 'idle' || state.status === 'loading') return;
+  if (!source || state.status === 'idle') return;
+  if (state.status === 'loading' && mode !== 'app') return;
   startAt(index);
 }
 
@@ -253,6 +331,12 @@ export function skipTo(index: number) {
 export function setListenSpeed(s: number) {
   useStore.getState().updateSettings({ listenSpeed: s });
   if (state.status === 'playing') startAt(state.index);
+}
+
+/** Changes who reads aloud, picking up again at the current verse. */
+export function setListenVoice(voice: ListenVoice, appVoice?: string) {
+  useStore.getState().updateSettings(appVoice ? { listenVoice: voice, appVoice } : { listenVoice: voice });
+  if (source && (state.status === 'playing' || state.status === 'loading')) startAt(state.index);
 }
 
 function subscribe(l: () => void) {

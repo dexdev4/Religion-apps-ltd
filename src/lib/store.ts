@@ -27,7 +27,13 @@ export interface Settings {
   reminder: ReminderSettings;
   /** Reading-aloud speed, as a multiple of the normal pace. */
   listenSpeed: number;
+  /** Who reads aloud: the app's own natural voice, or the phone's text-to-speech voice. */
+  listenVoice: ListenVoice;
+  /** Which of the app's voices (an id from APP_VOICES). */
+  appVoice: string;
 }
+
+export type ListenVoice = 'app' | 'phone';
 
 export interface DayResult {
   completedOn: DayKey;
@@ -82,6 +88,8 @@ const defaults = {
     dateOverride: null,
     reminder: defaultReminder,
     listenSpeed: 1,
+    listenVoice: 'app' as ListenVoice,
+    appVoice: 'bruno',
   },
   days: {},
   activity: {},
