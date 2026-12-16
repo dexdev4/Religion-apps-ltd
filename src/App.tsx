@@ -8,6 +8,7 @@ import { Licenses, Privacy } from './screens/About';
 import Memorize from './screens/MemorizeRoutes';
 import Onboarding from './screens/Onboarding';
 import Progress from './screens/Progress';
+import Calendar from './screens/Calendar';
 import { BookList, ChapterGrid, ChapterView } from './screens/Reader';
 import Review from './screens/Review';
 import Session from './screens/Session';
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="/" element={<Today />} />
             <Route path="/welcome" element={<Onboarding />} />
             <Route path="/session/:date" element={<Session />} />
+            <Route path="/calendar" element={<Calendar />} />
             <Route path="/read" element={<BookList />} />
             <Route path="/read/:book" element={<ChapterGrid />} />
             <Route path="/read/:book/:chapter" element={<ChapterView />} />

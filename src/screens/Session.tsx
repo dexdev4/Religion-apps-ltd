@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookIcon, CheckIcon, FlameIcon, LockIcon, SpeakerIcon, StopIcon, XIcon } from '../components/Icons';
 import { QuestionCard } from '../components/QuestionCard';
 import { Passage, ReadingSheet } from '../components/Scripture';
@@ -39,6 +39,8 @@ const REVIEWS_PER_SESSION = 4;
 
 export default function Session() {
   const { date = '' } = useParams();
+  const [search] = useSearchParams();
+  const fromCalendar = search.get('from') === 'calendar';
   const today = useToday();
   const navigate = useNavigate();
   const settings = useStore((s) => s.settings);
@@ -46,11 +48,15 @@ export default function Session() {
   const plan = dayPlanFor(date);
   const state = plan ? dayState(date, today, !!days[date], settings.preview) : isRestDay(date) ? 'rest' : 'unwritten';
 
-  if (!plan || !canOpenDay(state)) {
+  // A day that isn't open can still be gone through as practice, from the calendar: nothing is recorded.
+  const practice = !!plan && !canOpenDay(state) && search.get('practice') === '1';
+  const leave = () => (fromCalendar ? navigate(-1) : navigate('/'));
+
+  if (!plan || (!canOpenDay(state) && !practice)) {
     return (
       <div className="screen no-tabs">
         <div className="topbar">
-          <button className="icon-btn" aria-label="Close" onClick={() => navigate('/')}>
+          <button className="icon-btn" aria-label="Close" onClick={leave}>
             <XIcon />
           </button>
         </div>
@@ -68,17 +74,31 @@ export default function Session() {
                   ? 'This date has no reading of its own. Use it to catch up on a day you missed.'
                   : "There's no session for this date yet."}
           </p>
-          <Link to="/" className="btn primary">Back to Today</Link>
+          {plan && (state === 'upcoming' || state === 'missed') && (
+            <Link to={`/session/${date}?practice=1${fromCalendar ? '&from=calendar' : ''}`} replace className="btn primary">
+              Go through it as practice
+            </Link>
+          )}
+          <Link to="/" className="btn">Back to Today</Link>
         </div>
       </div>
     );
   }
 
-  return <SessionFlow date={date} />;
+  return <SessionFlow date={date} practice={practice} opens={state === 'upcoming'} onLeave={leave} fromCalendar={fromCalendar} />;
 }
 
-function SessionFlow({ date }: { date: string }) {
-  const navigate = useNavigate();
+interface FlowProps {
+  date: string;
+  /** Gone through from the calendar on a day that isn't open: answers and the day aren't recorded. */
+  practice: boolean;
+  /** For practice: whether the day is still to come (else it has closed). */
+  opens: boolean;
+  onLeave: () => void;
+  fromCalendar: boolean;
+}
+
+function SessionFlow({ date, practice, opens, onLeave, fromCalendar }: FlowProps) {
   const today = useToday();
   const plan = dayPlanFor(date)!;
   const canon = useStore((s) => s.settings.canon);
@@ -92,6 +112,7 @@ function SessionFlow({ date }: { date: string }) {
   const [quiz] = useState<QuizItem[]>(() => {
     const { cards } = useStore.getState();
     const own = dayQuestions(plan, canon).map((q) => ({ q, review: false }));
+    if (practice) return own;
     const exclude = new Set([...plan.questions.map((q) => q.id), ...hiddenQuestionIds(canon)]);
     const reviews = dueCards(cards, today, REVIEWS_PER_SESSION, exclude)
       .map((id) => allQuestions().get(id))
@@ -101,6 +122,7 @@ function SessionFlow({ date }: { date: string }) {
   });
 
   const [verseTask] = useState<VerseTask | null>(() => {
+    if (practice) return null;
     const { memory, customVerses } = useStore.getState();
     const intro = memoryVerseForDay(date);
     if (intro && (!memory[intro.id] || memory[intro.id].status === 'learning')) {
@@ -129,6 +151,7 @@ function SessionFlow({ date }: { date: string }) {
   const go = (s: Step) => setStep(s);
 
   const finishQuiz = () => {
+    if (practice) return go('done');
     completeDay(date, score.correct, score.total);
     if (verseTask) {
       if (verseTask.mode === 'learn') startVerse(verseTask.id);
@@ -142,7 +165,7 @@ function SessionFlow({ date }: { date: string }) {
   return (
     <div className="screen no-tabs">
       <div className="topbar" style={{ gap: 14 }}>
-        <button className="icon-btn" aria-label="Close session" onClick={() => navigate('/')}>
+        <button className="icon-btn" aria-label="Close session" onClick={onLeave}>
           <XIcon />
         </button>
         <div
@@ -167,6 +190,12 @@ function SessionFlow({ date }: { date: string }) {
             <div className="eyebrow">Day {plan.day} · {formatLong(date)}</div>
             <h1 className="title-xl">{plan.title}</h1>
           </div>
+          {practice && (
+            <p className="card flat tight small" style={{ margin: 0 }}>
+              <b>Practice.</b> {opens ? `This day opens on ${formatLong(date)}` : 'This day has closed'}, so going through
+              it now won't count toward your streak, progress or reviews.
+            </p>
+          )}
           <div className="row wrap">
             {readings.map((r) => (
               <span key={r.book} className="chip">{formatReading(r)}</span>
@@ -202,7 +231,7 @@ function SessionFlow({ date }: { date: string }) {
             question={quiz[index].q}
             note={quiz[index].note}
             onAnswered={(correct) => {
-              answerQuestion(quiz[index].q.id, correct);
+              if (!practice) answerQuestion(quiz[index].q.id, correct);
               if (!quiz[index].review) setScore((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
             }}
             nextLabel={index + 1 < quiz.length ? 'Next question' : verseTask ? 'On to the memory verse' : 'Finish'}
@@ -228,6 +257,9 @@ function SessionFlow({ date }: { date: string }) {
           day={plan.day}
           score={score}
           streak={currentStreak(new Set(Object.keys(activity)), today, isRestDay)}
+          practice={practice}
+          onLeave={onLeave}
+          fromCalendar={fromCalendar}
         />
       )}
     </div>
@@ -291,8 +323,15 @@ function VerseStep({ task, onDone, onSkip }: { task: VerseTask; onDone: (passed:
   );
 }
 
-function DoneStep({ date, day, score, streak }: { date: string; day: number; score: { correct: number; total: number }; streak: number }) {
-  const navigate = useNavigate();
+function DoneStep({ date, day, score, streak, practice, onLeave, fromCalendar }: {
+  date: string;
+  day: number;
+  score: { correct: number; total: number };
+  streak: number;
+  practice: boolean;
+  onLeave: () => void;
+  fromCalendar: boolean;
+}) {
   const { year, month } = parts(date);
   // The next session, stepping over a rest day such as February 29.
   const next = isRestDay(addDays(date, 1)) ? addDays(date, 2) : addDays(date, 1);
@@ -307,8 +346,16 @@ function DoneStep({ date, day, score, streak }: { date: string; day: number; sco
       </div>
       <div>
         <div className="eyebrow">{monthName(month)} {year}</div>
-        <h1 className="title-xl">Day {day} complete</h1>
+        <h1 className="title-xl">{practice ? `Day ${day} practised` : `Day ${day} complete`}</h1>
       </div>
+      {practice ? (
+        <div className="stat" style={{ textAlign: 'left' }}>
+          <b>
+            {score.correct}/{score.total}
+          </b>
+          <span>{perfect ? 'Perfect quiz' : 'Quiz score'} · practice, not recorded</span>
+        </div>
+      ) : (
       <div className="grid-2" style={{ textAlign: 'left' }}>
         <div className="stat">
           <b>
@@ -323,15 +370,16 @@ function DoneStep({ date, day, score, streak }: { date: string; day: number; sco
           <span>Day streak</span>
         </div>
       </div>
-      {nextPlan && (
+      )}
+      {nextPlan && !practice && (
         <div className="card flat tight" style={{ textAlign: 'left' }}>
           <div className="tag">Next · {formatShort(next)}</div>
           <div style={{ fontWeight: 650 }}>{nextPlan.title}</div>
           <div className="small muted">{readingsFor(nextPlan, canon).map(formatReading).join('; ')}</div>
         </div>
       )}
-      <button className="btn primary block" onClick={() => navigate('/')}>
-        Back to Today
+      <button className="btn primary block" onClick={onLeave}>
+        {fromCalendar ? 'Back to the calendar' : 'Back to Today'}
       </button>
       <Link to={`/read/${first.book}/${first.from}`} className="link-btn small">
         Read the day's chapters in full

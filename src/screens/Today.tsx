@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { artifactForMonth, withThe } from '../content/artifacts';
 import { getMonth } from '../content/months';
-import { ArrowRight, ChevronRight, ClockIcon, FlameIcon, GearIcon, CheckIcon, BookmarkIcon } from '../components/Icons';
+import { ArrowRight, CalendarIcon, ChevronRight, ClockIcon, FlameIcon, GearIcon, CheckIcon, BookmarkIcon } from '../components/Icons';
 import { Ring } from '../components/ui';
 import { addDays, diffDays, formatLong, formatShort, monthName, parts, type DayKey } from '../lib/dates';
 import { featuredDay, focusFor } from '../lib/focus';
@@ -40,11 +40,26 @@ export default function Today() {
         <span className="chip gold" title="Day streak" aria-label={`${streak} day streak`}>
           <FlameIcon size={15} /> {streak}
         </span>
+        <Link to="/calendar" className="icon-btn" aria-label="Calendar: every day of the year">
+          <CalendarIcon />
+        </Link>
         <Link to="/settings" className="icon-btn" aria-label="Settings">
           <GearIcon />
         </Link>
       </div>
     </div>
+  );
+
+
+  const calendarCard = (
+    <Link to="/calendar" className="card card-link row" style={{ gap: 14, marginBottom: 14 }}>
+      <CalendarIcon className="muted" />
+      <div className="grow">
+        <div className="title-md">Every day of the year</div>
+        <div className="small muted">Open any day's session by date, or find one by passage or subject</div>
+      </div>
+      <ChevronRight className="muted" />
+    </Link>
   );
 
   if (!focus) {
@@ -77,6 +92,7 @@ export default function Today() {
             Preview January now <ArrowRight size={18} />
           </button>
         </div>
+        <div className="mt-16">{calendarCard}</div>
         <HowItWorks />
       </div>
     );
@@ -188,6 +204,8 @@ export default function Today() {
           <p className="muted" style={{ margin: 0 }}>Every day of {monthName(focus.month)} is done.</p>
         </div>
       )}
+
+      {calendarCard}
 
       {showPrevReview && prev && (
         <Link to={`/review/${prevMonthKey}`} className="card card-link row" style={{ gap: 14, marginBottom: 14 }}>

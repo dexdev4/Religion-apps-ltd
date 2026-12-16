@@ -115,6 +115,13 @@ export const NextVerseIcon = (p: P) => (
     <path d="M18 6v12" />
   </Svg>
 );
+export const CalendarIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" strokeWidth={2.4} />
+  </Svg>
+);
 export const LockIcon = (p: P) => (
   <Svg {...p}>
     <rect x="5" y="11" width="14" height="10" rx="2" />

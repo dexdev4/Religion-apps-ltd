@@ -505,6 +505,12 @@ button.vnum::after { content: ''; position: absolute; left: -7px; right: -7px; t
   background: color-mix(in srgb, var(--surface-2) 45%, transparent);
 }
 .cal .d.rest { border-style: dashed; border-color: var(--line); }
+.cal button.d { font: inherit; font-size: 13.5px; cursor: pointer; padding: 0; }
+.cal .d.selected { outline: 2.5px solid var(--gold); outline-offset: 1px; }
+button.list-item { border: 0; border-bottom: 1px solid var(--line); font: inherit; cursor: pointer; }
+.month-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.month-chips::-webkit-scrollbar { display: none; }
+.month-chips .chip { flex: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
 
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
 .book-grid a {
